@@ -1,0 +1,15 @@
+node_modules
+dist
+coverage
+*.tsbuildinfo
+
+# Environment variables (keep .env.example)
+.env
+.env.*
+!.env.example
+
+# Generated Prisma client
+/src/generated/prisma
+
+# Local uploads (dev only)
+/uploads

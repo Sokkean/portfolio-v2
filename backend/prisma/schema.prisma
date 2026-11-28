@@ -1,0 +1,444 @@
+// Portfolio database schema. See docs/features/*.md for the business rules.
+// Translatable text fields are Json shaped { "en": "...", "km": "..." } (docs/features/portal/language.md).
+
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum ContentStatus {
+  DRAFT
+  PUBLISHED
+  SCHEDULED
+  ARCHIVED
+}
+
+enum EducationType {
+  DEGREE
+  CERTIFICATE
+  COURSE
+}
+
+enum MessageStatus {
+  NEW
+  READ
+  REPLIED
+  ARCHIVED
+  SPAM
+}
+
+// ── Auth (docs/features/auth.md) ────────────────────────────────────────────
+
+model User {
+  id                  Int       @id @default(autoincrement())
+  name                String
+  email               String    @unique
+  passwordHash        String    @map("password_hash")
+  failedAttempts      Int       @default(0) @map("failed_attempts")
+  lockedUntil         DateTime? @map("locked_until") @db.Timestamptz
+  lastLoginAt         DateTime? @map("last_login_at") @db.Timestamptz
+  lastLoginIp         String?   @map("last_login_ip")
+  createdAt           DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt           DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+
+  refreshTokens  RefreshToken[]
+
+  @@map("users")
+}
+
+model RefreshToken {
+  id         Int       @id @default(autoincrement())
+  userId     Int       @map("user_id")
+  tokenHash  String    @unique @map("token_hash")
+  familyId   String    @map("family_id")
+  expiresAt  DateTime  @map("expires_at") @db.Timestamptz
+  usedAt     DateTime? @map("used_at") @db.Timestamptz
+  revokedAt  DateTime? @map("revoked_at") @db.Timestamptz
+  userAgent  String?   @map("user_agent")
+  ip         String?
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([familyId])
+  @@map("refresh_tokens")
+}
+
+// ── Media (docs/features/media.md) ──────────────────────────────────────────
+
+model Media {
+  id           Int      @id @default(autoincrement())
+  storageKey   String   @unique @map("storage_key")
+  thumbnailKey String?  @map("thumbnail_key")
+  originalName String   @map("original_name")
+  mimeType     String   @map("mime_type")
+  size         Int
+  width        Int?
+  height       Int?
+  alt          Json?
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  profileAvatars   Profile[]      @relation("ProfileAvatar")
+  profileCvs       Profile[]      @relation("ProfileCv")
+  projectThumbnails Project[]     @relation("ProjectThumbnail")
+  projectImages    ProjectImage[]
+  pageSeo          PageSeo[]
+  educationFiles   Education[]   @relation("EducationAttachment")
+  testimonialAvatars Testimonial[] @relation("TestimonialAvatar")
+  postCovers       Post[]        @relation("PostCover")
+
+  @@map("media")
+}
+
+// ── Profile (docs/features/profile.md) ──────────────────────────────────────
+
+model Profile {
+  id               Int      @id @default(1)
+  fullName         String   @map("full_name")
+  title            Json
+  bio              Json
+  avatarId         Int?     @map("avatar_id")
+  cvId             Int?     @map("cv_id")
+  email            String
+  phone            String?
+  location         String?
+  yearsExperience  Int?     @map("years_experience")
+  availableForHire Boolean  @default(true) @map("available_for_hire")
+  cvDownloadCount  Int      @default(0) @map("cv_download_count")
+  updatedAt        DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  avatar Media? @relation("ProfileAvatar", fields: [avatarId], references: [id], onDelete: SetNull)
+  cv     Media? @relation("ProfileCv", fields: [cvId], references: [id], onDelete: SetNull)
+
+  @@map("profile")
+}
+
+model SocialLink {
+  id        Int     @id @default(autoincrement())
+  platform  String
+  url       String
+  icon      String?
+  sortOrder Int     @default(0) @map("sort_order")
+  isVisible Boolean @default(true) @map("is_visible")
+
+  @@map("social_links")
+}
+
+// ── Skills (docs/features/skills.md) ────────────────────────────────────────
+
+model SkillCategory {
+  id        Int     @id @default(autoincrement())
+  name      Json
+  sortOrder Int     @default(0) @map("sort_order")
+  skills    Skill[]
+
+  @@map("skill_categories")
+}
+
+model Skill {
+  id         Int     @id @default(autoincrement())
+  categoryId Int     @map("category_id")
+  name       String
+  level      Int     @default(80)
+  icon       String?
+  sortOrder  Int     @default(0) @map("sort_order")
+  isVisible  Boolean @default(true) @map("is_visible")
+
+  category SkillCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+
+  @@unique([categoryId, name])
+  @@map("skills")
+}
+
+// ── Experience (docs/features/experience.md) ────────────────────────────────
+
+model Experience {
+  id             Int       @id @default(autoincrement())
+  company        String
+  companyUrl     String?   @map("company_url")
+  position       Json
+  location       String?
+  employmentType String?   @map("employment_type")
+  startDate      DateTime  @map("start_date") @db.Date
+  endDate        DateTime? @map("end_date") @db.Date
+  isCurrent      Boolean   @default(false) @map("is_current")
+  description    Json?
+  sortOrder      Int       @default(0) @map("sort_order")
+  isVisible      Boolean   @default(true) @map("is_visible")
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@map("experiences")
+}
+
+// ── Projects (docs/features/projects.md) ────────────────────────────────────
+
+model ProjectCategory {
+  id       Int       @id @default(autoincrement())
+  name     Json
+  slug     String    @unique
+  projects Project[]
+
+  @@map("project_categories")
+}
+
+model Tag {
+  id       Int          @id @default(autoincrement())
+  name     String       @unique
+  slug     String       @unique
+  icon     String?
+  projects ProjectTag[]
+  posts    PostTag[]
+
+  @@map("tags")
+}
+
+model Project {
+  id          Int           @id @default(autoincrement())
+  categoryId  Int?          @map("category_id")
+  title       Json
+  slug        String        @unique
+  summary     Json
+  content     Json?
+  thumbnailId Int?          @map("thumbnail_id")
+  demoUrl     String?       @map("demo_url")
+  repoUrl     String?       @map("repo_url")
+  status      ContentStatus @default(DRAFT)
+  isFeatured  Boolean       @default(false) @map("is_featured")
+  sortOrder   Int           @default(0) @map("sort_order")
+  publishedAt DateTime?     @map("published_at") @db.Timestamptz
+  deletedAt   DateTime?     @map("deleted_at") @db.Timestamptz
+  createdAt   DateTime      @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime      @updatedAt @map("updated_at") @db.Timestamptz
+
+  category  ProjectCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  thumbnail Media?           @relation("ProjectThumbnail", fields: [thumbnailId], references: [id], onDelete: SetNull)
+  images    ProjectImage[]
+  tags      ProjectTag[]
+
+  @@index([status, publishedAt])
+  @@map("projects")
+}
+
+model ProjectImage {
+  id        Int  @id @default(autoincrement())
+  projectId Int  @map("project_id")
+  mediaId   Int  @map("media_id")
+  sortOrder Int  @default(0) @map("sort_order")
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  media   Media   @relation(fields: [mediaId], references: [id], onDelete: Restrict)
+
+  @@map("project_images")
+}
+
+model ProjectTag {
+  projectId Int @map("project_id")
+  tagId     Int @map("tag_id")
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  tag     Tag     @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([projectId, tagId])
+  @@map("project_tags")
+}
+
+model SlugRedirect {
+  id         Int    @id @default(autoincrement())
+  entityType String @map("entity_type")
+  oldSlug    String @map("old_slug")
+  entityId   Int    @map("entity_id")
+
+  @@unique([entityType, oldSlug])
+  @@map("slug_redirects")
+}
+
+// ── Contact (docs/features/contact.md) ──────────────────────────────────────
+
+model ContactMessage {
+  id         Int           @id @default(autoincrement())
+  name       String
+  email      String
+  subject    String?
+  message    String
+  status     MessageStatus @default(NEW)
+  ip         String?
+  userAgent  String?       @map("user_agent")
+  readAt     DateTime?     @map("read_at") @db.Timestamptz
+  repliedAt  DateTime?     @map("replied_at") @db.Timestamptz
+  notifiedAt DateTime?     @map("notified_at") @db.Timestamptz
+  notifyAttempts Int       @default(0) @map("notify_attempts")
+  createdAt  DateTime      @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt  DateTime      @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@index([status, createdAt])
+  @@map("contact_messages")
+}
+
+// ── Portal content (docs/features/portal-content.md) ────────────────────────
+// Seeded in the MVP; the admin editor arrives in Phase 2.
+
+model PortalSection {
+  id           Int      @id @default(autoincrement())
+  key          String   @unique
+  type         String
+  heading      Json?
+  subheading   Json?
+  content      Json     @default("{}")
+  draftContent Json?    @map("draft_content")
+  isVisible    Boolean  @default(true) @map("is_visible")
+  sortOrder    Int      @default(0) @map("sort_order")
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@map("portal_sections")
+}
+
+model NavItem {
+  id          Int     @id @default(autoincrement())
+  label       Json
+  href        String
+  icon        String?
+  feature     String?
+  targetBlank Boolean @default(false) @map("target_blank")
+  sortOrder   Int     @default(0) @map("sort_order")
+  isVisible   Boolean @default(true) @map("is_visible")
+
+  @@map("nav_items")
+}
+
+model PageSeo {
+  id              Int    @id @default(autoincrement())
+  pageKey         String @unique @map("page_key")
+  metaTitle       Json?  @map("meta_title")
+  metaDescription Json?  @map("meta_description")
+  ogImageId       Int?   @map("og_image_id")
+
+  ogImage Media? @relation(fields: [ogImageId], references: [id], onDelete: SetNull)
+
+  @@map("page_seo")
+}
+
+// ── Settings & feature toggles (docs/features/settings.md, feature-toggles.md) ──
+
+model SiteSetting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@map("site_settings")
+}
+
+model Feature {
+  key         String   @id
+  group       String
+  name        String
+  description String?
+  isActive    Boolean  @default(true) @map("is_active")
+  isCore      Boolean  @default(false) @map("is_core")
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@map("features")
+}
+
+// ── Education (docs/features/education.md) ──────────────────────────────────
+
+model Education {
+  id            Int           @id @default(autoincrement())
+  type          EducationType @default(DEGREE)
+  institution   String
+  title         Json
+  field         Json?
+  startDate     DateTime?     @map("start_date") @db.Date
+  endDate       DateTime?     @map("end_date") @db.Date
+  issueDate     DateTime?     @map("issue_date") @db.Date
+  expiryDate    DateTime?     @map("expiry_date") @db.Date
+  credentialUrl String?       @map("credential_url")
+  attachmentId  Int?          @map("attachment_id")
+  description   Json?
+  sortOrder     Int           @default(0) @map("sort_order")
+  isVisible     Boolean       @default(true) @map("is_visible")
+  createdAt     DateTime      @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt     DateTime      @updatedAt @map("updated_at") @db.Timestamptz
+
+  attachment Media? @relation("EducationAttachment", fields: [attachmentId], references: [id], onDelete: SetNull)
+
+  @@map("educations")
+}
+
+// ── Services (docs/features/services.md) ────────────────────────────────────
+
+model Service {
+  id          Int      @id @default(autoincrement())
+  title       Json
+  description Json
+  icon        String?
+  features    Json     @default("[]")
+  sortOrder   Int      @default(0) @map("sort_order")
+  isVisible   Boolean  @default(true) @map("is_visible")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@map("services")
+}
+
+// ── Testimonials (docs/features/testimonials.md) ────────────────────────────
+
+model Testimonial {
+  id        Int      @id @default(autoincrement())
+  name      String
+  position  String?
+  company   String?
+  avatarId  Int?     @map("avatar_id")
+  content   Json
+  rating    Int      @default(5)
+  sortOrder Int      @default(0) @map("sort_order")
+  isVisible Boolean  @default(true) @map("is_visible")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  avatar Media? @relation("TestimonialAvatar", fields: [avatarId], references: [id], onDelete: SetNull)
+
+  @@map("testimonials")
+}
+
+// ── Blog (docs/features/blog.md) ────────────────────────────────────────────
+
+model Post {
+  id             Int           @id @default(autoincrement())
+  title          Json
+  slug           String        @unique
+  excerpt        Json
+  content        Json
+  coverId        Int?          @map("cover_id")
+  status         ContentStatus @default(DRAFT)
+  seoTitle       Json?         @map("seo_title")
+  seoDescription Json?         @map("seo_description")
+  readingTime    Int           @default(1) @map("reading_time")
+  publishedAt    DateTime?     @map("published_at") @db.Timestamptz
+  deletedAt      DateTime?     @map("deleted_at") @db.Timestamptz
+  createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime      @updatedAt @map("updated_at") @db.Timestamptz
+
+  cover Media?    @relation("PostCover", fields: [coverId], references: [id], onDelete: SetNull)
+  tags  PostTag[]
+
+  @@index([status, publishedAt])
+  @@map("posts")
+}
+
+model PostTag {
+  postId Int @map("post_id")
+  tagId  Int @map("tag_id")
+
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+  tag  Tag  @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([postId, tagId])
+  @@map("post_tags")
+}
