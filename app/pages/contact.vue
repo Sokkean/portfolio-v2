@@ -1,0 +1,12 @@
+<script setup lang="ts">
+const { data: portal } = await usePortal();
+const section = computed(() => portal.value?.sections.find((s) => s.key === 'contact'));
+await usePageSeo('contact');
+</script>
+
+<template>
+  <div class="relative pt-16">
+    <PortalBackgroundBlobs fixed />
+    <SectionContact v-if="section && portal" :section="section" :portal="portal" />
+  </div>
+</template>

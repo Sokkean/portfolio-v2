@@ -1,0 +1,190 @@
+<script setup lang="ts">
+import type { ThemeTokens, Translatable } from '~/types/api';
+
+/** Site settings + theme + effects (docs/features/settings.md, theme.md). */
+definePageMeta({ layout: 'admin' });
+
+interface Preset { key: string; name: string; description: string; defaultMode: 'dark' | 'light'; dark: ThemeTokens; light: ThemeTokens }
+
+const api = useApi();
+const toast = useToast();
+const tab = ref<'theme' | 'effects' | 'general'>('theme');
+const presets = ref<Preset[]>([]);
+const saving = ref('');
+
+const general = ref({ siteName: '' });
+const seo = ref({ defaultTitle: { en: '' } as Translatable, titleTemplate: '%s · ', defaultDescription: { en: '' } as Translatable });
+const theme = ref({
+  preset: 'midnight-blue',
+  primaryColor: null as string | null,
+  defaultMode: 'dark' as 'dark' | 'light',
+  allowToggle: true,
+  particles: { density: 'medium' as 'low' | 'medium' | 'high', linkDistance: 140, speed: 0.3, interactive: true, clickAddsDots: true, depthLayers: true },
+});
+const animations = ref({ enabled: true, typingEffect: true, scrollReveal: true, clickEffect: { type: 'ripple' as 'ripple' | 'connect' | 'none' } });
+const glass = ref({ enabled: true });
+
+onMounted(async () => {
+  try {
+    const [all, p] = await Promise.all([api.get<Record<string, Record<string, never>>>('/admin/settings'), api.get<Preset[]>('/admin/theme-presets')]);
+    presets.value = p;
+    if (all.general) general.value = { ...general.value, ...all.general };
+    if (all.seo) seo.value = { ...seo.value, ...all.seo };
+    if (all.theme) theme.value = { ...theme.value, ...all.theme, particles: { ...theme.value.particles, ...(all.theme.particles ?? {}) } };
+    if (all.animations) animations.value = { ...animations.value, ...all.animations };
+    if (all.glass) glass.value = { ...glass.value, ...all.glass };
+  } catch (error) {
+    toast.error(apiErrorMessage(error));
+  }
+});
+
+async function save(key: string, value: unknown) {
+  saving.value = key;
+  try {
+    await api.put(`/admin/settings/${key}`, value);
+    toast.success('Saved. Refresh your site to see it.');
+  } catch (error) {
+    toast.error(apiErrorMessage(error));
+  } finally {
+    saving.value = '';
+  }
+}
+
+/** WCAG contrast ratio of white text on a color (warning only). */
+function contrastOnWhite(hex: string) {
+  const ch = (i: number) => {
+    const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  };
+  const l = 0.2126 * ch(1) + 0.7152 * ch(3) + 0.0722 * ch(5);
+  return 1.05 / (l + 0.05);
+}
+const current = computed(() => presets.value.find((p) => p.key === theme.value.preset));
+const customColor = computed({
+  get: () => theme.value.primaryColor ?? current.value?.dark.primary ?? '#4f7cff',
+  set: (v: string) => (theme.value.primaryColor = v),
+});
+</script>
+
+<template>
+  <div class="space-y-6">
+    <AdminPageHeader title="Settings" description="Look and feel of your portfolio.">
+      <UiButton variant="secondary" icon="lucide:external-link" href="/" external>View site</UiButton>
+    </AdminPageHeader>
+
+    <div class="flex gap-2 border-b border-border">
+      <button
+        v-for="t in [{ k: 'theme', l: 'Theme' }, { k: 'effects', l: 'Effects' }, { k: 'general', l: 'Site & SEO' }] as const"
+        :key="t.k"
+        class="-mb-px border-b-2 px-4 py-2.5 text-sm font-medium transition"
+        :class="tab === t.k ? 'border-primary text-primary' : 'border-transparent text-muted hover:text-text'"
+        @click="tab = t.k"
+      >
+        {{ t.l }}
+      </button>
+    </div>
+
+    <!-- Theme -->
+    <template v-if="tab === 'theme'">
+      <AdminCard title="Preset" description="Each preset has a Dark and a Light version.">
+        <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <button
+            v-for="p in presets"
+            :key="p.key"
+            type="button"
+            class="overflow-hidden rounded-xl border-2 text-left transition"
+            :class="theme.preset === p.key ? 'border-primary' : 'border-border hover:border-muted'"
+            @click="(theme.preset = p.key), (theme.primaryColor = null), (theme.defaultMode = p.defaultMode)"
+          >
+            <div class="flex h-20">
+              <div class="flex flex-1 flex-col justify-center gap-1.5 p-3" :style="{ background: p.dark.bg }">
+                <span class="h-2 w-3/4 rounded" :style="{ background: p.dark.text }" />
+                <span class="h-2 w-1/2 rounded" :style="{ background: p.dark.primary }" />
+              </div>
+              <div class="flex flex-1 flex-col justify-center gap-1.5 p-3" :style="{ background: p.light.bg }">
+                <span class="h-2 w-3/4 rounded" :style="{ background: p.light.text }" />
+                <span class="h-2 w-1/2 rounded" :style="{ background: p.light.primary }" />
+              </div>
+            </div>
+            <div class="p-3">
+              <p class="text-sm font-medium text-text">{{ p.name }}</p>
+              <p class="text-xs text-muted">{{ p.description }}</p>
+            </div>
+          </button>
+        </div>
+      </AdminCard>
+      <AdminCard title="Colors & mode">
+        <div class="space-y-4">
+          <UiField label="Accent color" :hint="theme.primaryColor ? 'Custom color' : 'From the preset'">
+            <div class="flex items-center gap-3">
+              <input v-model="customColor" type="color" class="h-11 w-16 cursor-pointer rounded-lg border border-border bg-transparent" />
+              <UiButton v-if="theme.primaryColor" size="sm" variant="ghost" @click="theme.primaryColor = null">Use preset color</UiButton>
+              <UiBadge v-if="contrastOnWhite(customColor) < 3" color="warning">Low contrast with white button text</UiBadge>
+            </div>
+          </UiField>
+          <UiInput v-model="theme.defaultMode" label="Default mode" :options="[{ value: 'dark', label: 'Dark' }, { value: 'light', label: 'Light' }]" />
+          <UiSwitch v-model="theme.allowToggle" label="Visitors can switch Dark / Light" />
+        </div>
+      </AdminCard>
+      <AdminCard title="Hero particle network">
+        <div class="grid gap-4 sm:grid-cols-2">
+          <UiInput v-model="theme.particles.density" label="Density" :options="[{ value: 'low', label: 'Low' }, { value: 'medium', label: 'Medium' }, { value: 'high', label: 'High' }]" />
+          <UiField :label="`Line length: ${theme.particles.linkDistance}px`">
+            <input v-model.number="theme.particles.linkDistance" type="range" min="80" max="220" step="10" class="w-full accent-primary" />
+          </UiField>
+          <UiField :label="`Speed: ${theme.particles.speed}`">
+            <input v-model.number="theme.particles.speed" type="range" min="0.05" max="1" step="0.05" class="w-full accent-primary" />
+          </UiField>
+          <div class="space-y-3">
+            <UiSwitch v-model="theme.particles.interactive" label="React to the mouse" />
+            <UiSwitch v-model="theme.particles.clickAddsDots" label="Clicks add dots" />
+            <UiSwitch v-model="theme.particles.depthLayers" label="Depth layers" />
+          </div>
+        </div>
+      </AdminCard>
+      <UiButton icon="lucide:save" :loading="saving === 'theme'" @click="save('theme', theme)">Save theme</UiButton>
+    </template>
+
+    <!-- Effects -->
+    <template v-if="tab === 'effects'">
+      <AdminCard title="Animations" description="Visitors who prefer reduced motion never see animations.">
+        <div class="space-y-4">
+          <UiSwitch v-model="animations.enabled" label="Animations" hint="Off = the site is completely static" />
+          <UiSwitch v-model="animations.typingEffect" label="Typing effect in the hero" />
+          <UiSwitch v-model="animations.scrollReveal" label="Fade in sections while scrolling" />
+          <UiInput
+            v-model="animations.clickEffect.type"
+            label="Click effect"
+            hint="Also needs 'Click effect' on in Features"
+            :options="[{ value: 'ripple', label: 'Ripple' }, { value: 'connect', label: 'Connect (pull the hero dots)' }, { value: 'none', label: 'None' }]"
+          />
+          <UiButton icon="lucide:save" :loading="saving === 'animations'" @click="save('animations', animations)">Save</UiButton>
+        </div>
+      </AdminCard>
+      <AdminCard title="Glass design">
+        <div class="space-y-4">
+          <UiSwitch v-model="glass.enabled" label="Frosted glass panels" hint="Off = solid panels" />
+          <UiButton icon="lucide:save" :loading="saving === 'glass'" @click="save('glass', glass)">Save</UiButton>
+        </div>
+      </AdminCard>
+    </template>
+
+    <!-- General + SEO -->
+    <template v-if="tab === 'general'">
+      <AdminCard title="Site">
+        <div class="space-y-4">
+          <UiInput v-model="general.siteName" label="Site name" hint="Shown in the navbar" />
+          <UiButton icon="lucide:save" :loading="saving === 'general'" @click="save('general', general)">Save</UiButton>
+        </div>
+      </AdminCard>
+      <AdminCard title="Default SEO" description="Used when a page has no SEO of its own (Portal content → Page SEO).">
+        <div class="space-y-4">
+          <UiInput v-model="seo.defaultTitle.en" label="Default title" :maxlength="70" />
+          <UiInput v-model="seo.titleTemplate" label="Title template" hint="%s is replaced by the page title, e.g. %s · Sokkean" />
+          <UiInput v-model="seo.defaultDescription.en" label="Default description" textarea :rows="2" :maxlength="160" />
+          <UiButton icon="lucide:save" :loading="saving === 'seo'" @click="save('seo', seo)">Save</UiButton>
+        </div>
+      </AdminCard>
+    </template>
+  </div>
+</template>

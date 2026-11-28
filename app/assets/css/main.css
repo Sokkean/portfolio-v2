@@ -1,0 +1,369 @@
+@import 'tailwindcss';
+
+/* Class-based dark mode: <html class="dark"> (docs/features/theme.md) */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ── Theme tokens: Midnight Blue preset. Components use only these, never hex colors. ── */
+:root {
+  --color-bg: #f8fafc;
+  --color-surface: #ffffff;
+  --color-border: #e2e8f0;
+  --color-text: #0f172a;
+  --color-muted: #475569;
+  --color-primary: #3b6cf6;
+  --color-primary-hover: #2f5be0;
+  --color-on-primary: #ffffff;
+  --color-danger: #dc2626;
+  --color-success: #16a34a;
+
+  --glass-bg: rgb(255 255 255 / 0.6);
+  --glass-bg-strong: rgb(255 255 255 / 0.82);
+  --glass-border: rgb(15 23 42 / 0.08);
+  --glass-highlight: rgb(255 255 255 / 0.9);
+  --glass-shadow: 0 8px 32px rgb(15 23 42 / 0.08);
+  --blob-opacity: 0.35;
+  --particle-alpha: 0.35;
+  --line-alpha: 0.15;
+}
+
+.dark {
+  --color-bg: #0f172a;
+  --color-surface: #111a2e;
+  --color-border: #1e293b;
+  --color-text: #f1f5f9;
+  --color-muted: #94a3b8;
+  --color-primary: #4f7cff;
+  --color-primary-hover: #3b6cf6;
+  --color-on-primary: #ffffff;
+  --color-danger: #f87171;
+  --color-success: #4ade80;
+
+  --glass-bg: rgb(255 255 255 / 0.06);
+  --glass-bg-strong: rgb(15 23 42 / 0.72);
+  --glass-border: rgb(255 255 255 / 0.12);
+  --glass-highlight: rgb(255 255 255 / 0.25);
+  --glass-shadow: 0 8px 32px rgb(0 0 0 / 0.35);
+  --blob-opacity: 0.22;
+  --particle-alpha: 0.6;
+  --line-alpha: 0.25;
+}
+
+@theme inline {
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  --color-bg: var(--color-bg);
+  --color-surface: var(--color-surface);
+  --color-border: var(--color-border);
+  --color-text: var(--color-text);
+  --color-muted: var(--color-muted);
+  --color-primary: var(--color-primary);
+  --color-primary-hover: var(--color-primary-hover);
+  --color-on-primary: var(--color-on-primary);
+  --color-danger: var(--color-danger);
+  --color-success: var(--color-success);
+}
+
+html {
+  background: var(--color-bg);
+  color: var(--color-text);
+  color-scheme: light;
+  scroll-behavior: smooth;
+  scroll-padding-top: 6rem;
+}
+html.dark {
+  color-scheme: dark;
+}
+body {
+  @apply font-sans antialiased;
+  min-height: 100vh;
+  /* side-slide reveals must never cause horizontal scrolling */
+  overflow-x: clip;
+}
+::selection {
+  background: color-mix(in srgb, var(--color-primary) 35%, transparent);
+}
+
+/* ── Glass (docs/features/portal/glass-design.md). Shared utilities: never one-off glass CSS. ── */
+@utility glass {
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
+  backdrop-filter: blur(12px) saturate(140%);
+  -webkit-backdrop-filter: blur(12px) saturate(140%);
+}
+/* Opaque glass for surfaces over the animated canvas: no live blur (performance). */
+@utility glass-solid {
+  background: var(--glass-bg-strong);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
+}
+@utility glass-strong {
+  background: var(--glass-bg-strong);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
+  backdrop-filter: blur(24px) saturate(140%);
+  -webkit-backdrop-filter: blur(24px) saturate(140%);
+}
+/* Top-left light highlight on glass edges */
+@utility glass-highlight {
+  position: relative;
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1px;
+    background: linear-gradient(135deg, var(--glass-highlight), transparent 40%);
+    mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    mask-composite: exclude;
+    pointer-events: none;
+  }
+}
+@supports not (backdrop-filter: blur(1px)) {
+  .glass,
+  .glass-strong {
+    background: var(--glass-bg-strong);
+  }
+}
+html.no-glass .glass,
+html.no-glass .glass-strong,
+html.no-glass .glass-solid {
+  background: var(--color-surface);
+  backdrop-filter: none;
+}
+
+/* ── Animations (docs/features/portal/animations.md): transform/opacity only ── */
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+@keyframes bounce-soft {
+  0%, 100% { transform: translateY(0); opacity: 0.6; }
+  50% { transform: translateY(6px); opacity: 1; }
+}
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes ripple {
+  from { transform: translate(-50%, -50%) scale(0); opacity: 0.55; }
+  to { transform: translate(-50%, -50%) scale(1); opacity: 0; }
+}
+@keyframes blob {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  33% { transform: translate(40px, -30px) scale(1.08); }
+  66% { transform: translate(-30px, 20px) scale(0.95); }
+}
+@keyframes shimmer {
+  from { background-position: -200% 0; }
+  to { background-position: 200% 0; }
+}
+/* typing cursor: smooth fade (step timing can't run on the GPU) */
+@keyframes caret {
+  from { opacity: 1; }
+  to { opacity: 0.1; }
+}
+
+.animate-float { animation: float 6s ease-in-out infinite; will-change: transform; }
+.animate-bounce-soft { animation: bounce-soft 1.8s ease-in-out infinite; }
+.enter { animation: fade-up 0.6s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+/* Scroll reveal: hidden only once JS is ready (content stays visible without JS). */
+html.anim-ready [data-reveal]:not(.revealed) {
+  opacity: 0;
+  transform: translate3d(0, 40px, 0) scale(0.97);
+}
+html.anim-ready [data-reveal='left']:not(.revealed) { transform: translate3d(-64px, 0, 0); }
+html.anim-ready [data-reveal='right']:not(.revealed) { transform: translate3d(64px, 0, 0); }
+html.anim-ready [data-reveal='zoom']:not(.revealed) { transform: scale(0.86); }
+html.anim-ready [data-reveal='flip']:not(.revealed) {
+  transform: perspective(1000px) rotateX(24deg) translate3d(0, 48px, 0);
+  transform-origin: 50% 0;
+}
+html.anim-ready [data-reveal] {
+  transition:
+    opacity 0.7s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.9s cubic-bezier(0.16, 1, 0.3, 1);
+  transition-delay: var(--reveal-delay, 0ms);
+}
+
+/* Children that pop in one after another once their parent is revealed (style="--i: n"). */
+html.anim-ready [data-reveal]:not(.revealed) .reveal-child {
+  opacity: 0;
+  transform: translate3d(0, 14px, 0) scale(0.8);
+}
+html.anim-ready [data-reveal] .reveal-child {
+  transition:
+    opacity 0.4s ease,
+    transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+  transition-delay: calc(var(--reveal-delay, 0ms) + 200ms + min(var(--i, 0), 16) * 45ms);
+}
+/* Headings: each word rises out of a mask (wrap in .reveal-mask). */
+.reveal-mask {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: bottom;
+  padding-bottom: 0.08em;
+  margin-bottom: -0.08em;
+}
+.reveal-word { display: inline-block; }
+html.anim-ready [data-reveal]:not(.revealed) .reveal-word { transform: translate3d(0, 110%, 0) rotate(4deg); }
+html.anim-ready [data-reveal] .reveal-word {
+  transition: transform 0.9s cubic-bezier(0.16, 1, 0.3, 1);
+  transition-delay: calc(var(--reveal-delay, 0ms) + min(var(--i, 0), 10) * 70ms);
+}
+
+/*
+ * Scroll-linked effects (CSS scroll-driven animations: run on the compositor, no JS).
+ * Browsers without support simply show the static state.
+ */
+@keyframes scroll-hero-exit {
+  to { opacity: 0; transform: translate3d(0, 22%, 0) scale(0.94); }
+}
+@keyframes scroll-img-parallax {
+  from { transform: translate3d(0, -7%, 0) scale(1.16); }
+  to { transform: translate3d(0, 7%, 0) scale(1.16); }
+}
+@keyframes scroll-grow-y {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    /* hero content drifts down and fades while the page scrolls past it */
+    .scroll-hero-exit {
+      animation: scroll-hero-exit linear both;
+      animation-timeline: view();
+      animation-range: exit 0% exit 90%;
+    }
+    /* image moves inside its frame */
+    .scroll-parallax {
+      animation: scroll-img-parallax linear both;
+      animation-timeline: view();
+      animation-range: cover;
+    }
+    /* a line that fills as you scroll (e.g. the experience timeline) */
+    .scroll-grow-y {
+      transform-origin: 50% 0;
+      animation: scroll-grow-y linear both;
+      animation-timeline: view();
+      animation-range: entry 30% cover 55%;
+    }
+  }
+}
+
+/* Animations switched off by the admin: everything static and visible. */
+html.no-anim *,
+html.no-anim *::before,
+html.no-anim *::after {
+  animation: none !important;
+  transition: none !important;
+}
+
+/*
+ * Soft glow (blobs, halos behind the photo / intro name): a radial gradient instead of
+ * `filter: blur()`. Looks the same, but costs almost nothing to draw and animate, where a
+ * large blur forces the GPU to re-filter the layer every frame.
+ *   class="glow" style="--glow: var(--color-primary); --glow-strength: 35%"
+ */
+@utility glow {
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--glow, var(--color-primary)) var(--glow-strength, 40%), transparent) 0%,
+    color-mix(in srgb, var(--glow, var(--color-primary)) calc(var(--glow-strength, 40%) / 3), transparent) 55%,
+    transparent 100%
+  );
+}
+
+/*
+ * Mouse depth (usePointerParallax sets --mx / --my on the section, -1 … 1).
+ *   .parallax with --depth (px): moves with the mouse; negative = opposite direction.
+ *   .tilt: rotates toward the mouse in 3D.
+ */
+.parallax {
+  transform: translate3d(calc(var(--mx, 0) * var(--depth, 12) * 1px), calc(var(--my, 0) * var(--depth, 12) * 1px), 0);
+  transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.tilt {
+  transform: perspective(1000px) rotateY(calc(var(--mx, 0) * 9deg)) rotateX(calc(var(--my, 0) * -9deg));
+  transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/*
+ * Card hover (one shared style for every lifting card): GPU-only lift + accent border,
+ * one easing and duration, no animated blur or layout properties.
+ */
+@utility card-hover {
+  transition:
+    transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.35s ease,
+    box-shadow 0.35s ease;
+  &:hover {
+    transform: translate3d(0, -4px, 0);
+    border-color: color-mix(in srgb, var(--color-primary) 45%, transparent);
+  }
+  /* press / tap feedback */
+  &:active {
+    transform: translate3d(0, -1px, 0) scale(0.985);
+    transition-duration: 0.12s;
+  }
+}
+
+/* Skill bars fill when their card is revealed; full width without JS. */
+.skill-bar {
+  width: var(--level);
+  transition: width 1.2s cubic-bezier(0.22, 1, 0.36, 1) 0.2s;
+}
+html.anim-ready [data-reveal]:not(.revealed) .skill-bar {
+  width: 0;
+}
+
+.skeleton {
+  background: linear-gradient(90deg, var(--glass-bg) 25%, var(--glass-border) 50%, var(--glass-bg) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s linear infinite;
+}
+
+/* Page transitions */
+.page-enter-active,
+.page-leave-active {
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+.page-enter-from { opacity: 0; transform: translateY(8px); }
+.page-leave-to { opacity: 0; transform: translateY(-8px); }
+
+/* Theme switch: circle expanding from the toggle (View Transitions API) */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+/* Rich text from the API (project content) */
+.prose-content {
+  line-height: 1.75;
+  color: var(--color-muted);
+  & h1, & h2, & h3 { color: var(--color-text); font-weight: 700; margin: 1.6em 0 0.6em; }
+  & h2 { font-size: 1.5rem; }
+  & h3 { font-size: 1.25rem; }
+  & p { margin: 0.8em 0; }
+  & ul { list-style: disc; padding-left: 1.4em; margin: 0.8em 0; }
+  & ol { list-style: decimal; padding-left: 1.4em; margin: 0.8em 0; }
+  & a { color: var(--color-primary); text-decoration: underline; }
+  & strong { color: var(--color-text); }
+  & code { background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 0.35rem; padding: 0.1em 0.35em; font-size: 0.9em; }
+  & pre { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 0.75rem; padding: 1rem; overflow-x: auto; }
+  & pre code { background: none; border: 0; padding: 0; }
+  & img { border-radius: 0.75rem; margin: 1em 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  html.anim-ready [data-reveal]:not(.revealed) { opacity: 1; transform: none; }
+}
