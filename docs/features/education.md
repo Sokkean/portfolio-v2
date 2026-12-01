@@ -29,6 +29,7 @@ Visitor → Education section → GET /api/public/educations (grouped by type)
 
 - `type`: `DEGREE`, `CERTIFICATE`, `COURSE`.
 - Certificates use `issue_date` (and optional `expiry_date`) instead of start/end dates.
+- Degrees and courses show their period by **year** on the portal ("2019 – 2023"); certificates show month and year.
 - Expired certificates are still shown, labeled "Expired".
 
 ## Database

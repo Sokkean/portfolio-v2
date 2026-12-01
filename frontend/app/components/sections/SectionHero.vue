@@ -45,7 +45,7 @@ const nameLines = computed(() => {
 
 <template>
   <section id="home" ref="hero" class="relative flex min-h-[100svh] items-center overflow-hidden pt-28 pb-16" :class="introCovering && 'hero-hold'">
-    <PortalParticleNetwork :settings="portal.settings.theme?.particles" :animate="animations" :paused="introCovering" fade-bottom />
+    <PortalHeroBackground :theme="portal.settings.theme" :animate="animations" :paused="introCovering" fade-bottom />
 
     <!-- Light wave from the center (replays with the entrance) -->
     <div class="hero-wave pointer-events-none absolute top-1/2 left-1/2 size-40 rounded-full" aria-hidden="true" />

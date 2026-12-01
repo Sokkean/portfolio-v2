@@ -1,6 +1,5 @@
 <script setup lang="ts">
 /** Admin panel shell: sidebar + topbar. No glass, no particles (readability). */
-const auth = useAuthStore();
 const api = useApi();
 const route = useRoute();
 const sidebarOpen = ref(false);
@@ -92,11 +91,7 @@ useHead({ title: 'Admin', meta: [{ name: 'robots', content: 'noindex, nofollow' 
         </button>
         <div class="flex-1" />
         <UiThemeToggle scope="admin" />
-        <div class="hidden text-right text-sm sm:block">
-          <p class="font-medium text-text">{{ auth.user?.name }}</p>
-          <p class="text-xs text-muted">{{ auth.user?.email }}</p>
-        </div>
-        <UiButton variant="ghost" size="sm" icon="lucide:log-out" @click="auth.logout()">Logout</UiButton>
+        <AdminUserMenu />
       </header>
       <main class="w-full p-4 sm:p-6 lg:p-8">
         <!-- A crash inside one page shows a message here instead of freezing navigation. -->

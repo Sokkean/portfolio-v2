@@ -78,5 +78,7 @@ PATCH /api/auth/change-password
 ## Frontend
 
 - Pages: `admin/login.vue` (layout `auth`), `admin/account.vue`
+- Login page: split screen. Left (desktop only): brand panel with name + photo from Profile, particle network and a short list of what the admin manages. Right: "Welcome back" form with email, password (show/hide toggle, Caps Lock hint), a clear error box, and the `pnpm cli reset-password` hint. No glass (admin rule).
+- Topbar profile menu (`AdminUserMenu`): click the name/email to open account details (last sign-in) and links to Account & password, Edit profile, Site settings, View site and Sign out. Closes on outside click, Escape and page change.
 - Middleware: `admin.global.ts` (protects `/admin/**`, restores the session, sends a signed-in admin away from the login page)
 - Composables / stores: `useApi.ts`, `stores/auth.ts`

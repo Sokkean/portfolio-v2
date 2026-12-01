@@ -251,6 +251,7 @@ async function seedSettings() {
       defaultMode: 'dark',
       allowToggle: true,
       primaryColor: null,
+      background: 'particles',
       particles: { scope: 'hero', density: 'medium', linkDistance: 140, speed: 0.3, interactive: true, clickAddsDots: true, depthLayers: true },
     },
     animations: { enabled: true, typingEffect: true, scrollReveal: true, clickEffect: { type: 'ripple' } },

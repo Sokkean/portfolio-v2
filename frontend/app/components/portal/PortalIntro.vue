@@ -48,7 +48,7 @@ useHead({ noscript: [{ innerHTML: '<style>.portal-intro{display:none!important}<
 
 <template>
   <div class="portal-intro fixed inset-0 z-[60] grid place-items-center overflow-hidden bg-bg transition-opacity duration-500" :class="leaving && 'pointer-events-none opacity-0'">
-    <PortalParticleNetwork :settings="portal.settings.theme?.particles" :animate="animate" />
+    <PortalHeroBackground :theme="portal.settings.theme" :animate="animate" />
     <div class="absolute inset-0 bg-[radial-gradient(circle_at_center,transparent_0%,var(--color-bg)_75%)]" aria-hidden="true" />
 
     <button

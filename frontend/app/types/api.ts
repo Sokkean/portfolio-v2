@@ -65,12 +65,16 @@ export interface PortalSection<C = Record<string, unknown>> {
   content: C;
 }
 
+export type HeroBackground = 'particles' | 'stars' | 'aurora' | 'grid' | 'dots' | 'gradient' | 'none';
+
 export interface ThemeSettings {
   tokens?: { preset: string; dark: ThemeTokens; light: ThemeTokens };
   preset?: string;
   defaultMode?: 'dark' | 'light' | 'system';
   allowToggle?: boolean;
   primaryColor?: string;
+  /** Hero / intro background style (docs/features/theme.md). */
+  background?: HeroBackground;
   particles?: {
     scope?: 'hero' | 'page';
     density?: 'low' | 'medium' | 'high';

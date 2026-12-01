@@ -8,6 +8,8 @@ import { THEME_PRESETS } from './theme-presets.js';
 
 const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Use a hex color like #4f7cff');
 
+export const HERO_BACKGROUNDS = ['particles', 'stars', 'aurora', 'grid', 'dots', 'gradient', 'none'] as const;
+
 /** Every settings key the admin can edit, with its shape (docs/features/settings.md, theme.md). */
 const SCHEMAS = {
   general: z.object({ siteName: z.string().trim().min(1).max(60) }),
@@ -21,6 +23,8 @@ const SCHEMAS = {
     primaryColor: hex.nullable().default(null),
     defaultMode: z.enum(['dark', 'light']),
     allowToggle: z.boolean(),
+    /** Hero / intro background style (docs/features/theme.md, Background styles). */
+    background: z.enum(HERO_BACKGROUNDS).default('particles'),
     particles: z.object({
       density: z.enum(['low', 'medium', 'high']),
       linkDistance: z.number().int().min(80).max(220),

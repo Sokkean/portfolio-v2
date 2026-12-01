@@ -56,7 +56,7 @@ The features in [../features/](../features/) repeat the same operations. These a
 | `card-hover` utility | `assets/css/main.css` | Hover lift + accent border on every portal card |
 | `v-magnetic` directive | `plugins/magnetic.client.ts` (+ `.server.ts` no-op) | Call-to-action buttons pulled toward the cursor |
 | `formatDate`, `formatDuration`, `truncate`, `slugify` | `utils/` (auto-imported) | Timeline, cards, tables, forms |
-| `UiButton`, `UiIcon`, `UiInput`, `UiModal`, `UiBadge`, `UiPagination`, `UiTable` | `components/ui/` | All buttons, icons, inputs, modals |
+| `UiButton`, `UiIcon`, `UiInput`, `UiModal`, `UiBadge`, `UiPagination`, `UiTable` | `components/ui/` | All buttons, icons, inputs, modals (`UiInput` takes a leading `icon` and a `#trailing` slot, e.g. a show-password button) |
 | `AdminDataTable` (search, filter, pagination, sort, row actions) | `components/admin/` | Every admin list page |
 | `AdminSortableList` (drag and drop → calls `reorder`) | `components/admin/` | Every reorderable list |
 | `AdminStatusBadge` + `AdminStatusMenu` | `components/admin/` | Projects, posts, messages |

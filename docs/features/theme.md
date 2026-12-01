@@ -52,6 +52,22 @@ Ready-made looks for the web portal. Each preset sets **all** tokens (colors, bu
 - *(Phase 3)* Admin can **save the current settings as a custom preset** (e.g. "My Brand") and switch back to it later.
 - Fonts are loaded only for the active preset (self-hosted, `font-display: swap`).
 
+### Hero Background Styles (built)
+
+Admin picks the background behind the **hero and the intro screen** in Settings → Theme → *Hero background* (`theme.background`, default `particles`). Every style uses the theme's accent color, follows Dark / Light, and stops moving when Animations are off or the visitor prefers reduced motion.
+
+| Style (`background`) | Look | How it is drawn |
+|---|---|---|
+| `particles` | Particle network: dots joined by lines, reacts to the mouse, clicks add dots | Canvas (`PortalParticleNetwork`), options in the *Particle network* card |
+| `stars` | Starfield: drifting dots without lines | Same canvas with lines off (density / speed still apply) |
+| `aurora` | Large accent glows drifting slowly | `glow` gradients, transform-only animation |
+| `grid` | Grid lines moving slowly, edges faded, soft spotlight following the mouse | CSS pattern + `glow` spotlight (`--mx` / `--my` from the hero) |
+| `dots` | Dot matrix moving slowly, spotlight following the mouse | CSS pattern + spotlight |
+| `gradient` | Still accent glows (calmest) | `glow` gradients, no animation |
+| `none` | Plain background color | — |
+
+Component: `PortalHeroBackground` (used by `SectionHero` and `PortalIntro`). Performance rules still apply: no `filter: blur()`, no masks on animated layers (edges fade with a gradient overlay), canvas at 1× with the 30 fps idle cap.
+
 ### Button & Icon Tokens (editable by admin, Phase 3)
 
 Buttons and icons on the portal use their own tokens, so the admin can change them without touching code. Each color has a Dark and a Light value.

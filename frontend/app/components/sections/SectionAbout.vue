@@ -14,7 +14,13 @@ const props = defineProps<{
 const profile = computed(() => props.portal.profile);
 const canDownloadCv = computed(() => !!profile.value.cv && props.portal.activeFeatures.includes('cv_download'));
 const stats = computed(() => (props.section.content.stats ?? []).slice(0, 3));
-const tile = 'glass glass-highlight card-hover rounded-3xl p-6';
+/** The first sentence of the bio is the big lead; the rest reads as normal body text. */
+const bio = computed(() => {
+  const text = profile.value.bio.trim();
+  const m = text.match(/^(.+?[.!?])\s+(.+)$/s);
+  return m ? { lead: m[1]!, rest: m[2]! } : { lead: text, rest: '' };
+});
+const tile ='glass glass-highlight card-hover rounded-3xl p-6';
 </script>
 
 <template>
@@ -23,10 +29,24 @@ const tile = 'glass glass-highlight card-hover rounded-3xl p-6';
 
     <div class="grid auto-rows-[minmax(150px,auto)] grid-cols-2 gap-4 lg:grid-cols-4">
       <!-- Bio -->
-      <article v-reveal:zoom :class="[tile, 'col-span-2 flex flex-col justify-between gap-6 lg:row-span-2']">
-        <Icon name="lucide:quote" class="size-10 text-primary/40" />
-        <p class="text-xl leading-relaxed text-text sm:text-2xl">{{ profile.bio }}</p>
-        <p class="flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted">
+      <article v-reveal:zoom :class="[tile, 'col-span-2 flex flex-col gap-5 lg:row-span-2 lg:p-8']">
+        <!-- who: small photo, name, title -->
+        <div class="flex items-center gap-3">
+          <img v-if="profile.avatar" :src="profile.avatar.url" :alt="profile.fullName" width="48" height="48" loading="lazy" class="size-12 rounded-2xl object-cover ring-2 ring-primary/30" />
+          <span v-else class="grid size-12 place-items-center rounded-2xl bg-primary/15 text-lg font-bold text-primary">{{ profile.fullName.slice(0, 1) }}</span>
+          <div class="min-w-0">
+            <p class="font-bold text-text">{{ profile.fullName }}</p>
+            <p class="truncate text-sm text-primary">{{ profile.title }}</p>
+          </div>
+        </div>
+
+        <!-- bio: first sentence as the lead, the rest as body text -->
+        <div class="space-y-3">
+          <p class="text-lg leading-snug font-semibold text-pretty text-text sm:text-xl">{{ bio.lead }}</p>
+          <p v-if="bio.rest" class="leading-relaxed text-pretty text-muted">{{ bio.rest }}</p>
+        </div>
+
+        <p class="mt-auto flex flex-wrap gap-x-5 gap-y-2 border-t border-border pt-4 text-sm text-muted">
           <span v-if="profile.location" class="inline-flex items-center gap-1.5"><Icon name="lucide:map-pin" class="size-4 text-primary" />{{ profile.location }}</span>
           <a :href="`mailto:${profile.email}`" class="inline-flex items-center gap-1.5 hover:text-primary"><Icon name="lucide:mail" class="size-4 text-primary" />{{ profile.email }}</a>
         </p>
