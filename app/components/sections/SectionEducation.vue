@@ -8,7 +8,9 @@ const icons = { DEGREE: 'lucide:graduation-cap', CERTIFICATE: 'lucide:award', CO
 
 function dates(e: Education) {
   if (e.type === 'CERTIFICATE') return [e.issueDate && `Issued ${formatMonthYear(e.issueDate)}`, e.expiryDate && `Expires ${formatMonthYear(e.expiryDate)}`].filter(Boolean).join(' · ');
-  return [formatMonthYear(e.startDate), e.endDate ? formatMonthYear(e.endDate) : e.startDate ? 'Present' : ''].filter(Boolean).join(' – ');
+  // Study periods are shown by year ("2019 – 2023"), as on a CV.
+  const year = (d: string | null) => formatDate(d, { year: 'numeric' });
+  return [year(e.startDate), e.endDate ? year(e.endDate) : e.startDate ? 'Present' : ''].filter(Boolean).join(' – ');
 }
 const expired = (e: Education) => !!e.expiryDate && new Date(e.expiryDate) < new Date();
 </script>

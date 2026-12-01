@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { ThemeTokens, Translatable } from '~/types/api';
+import type { HeroBackground, ThemeTokens, Translatable } from '~/types/api';
 
 /** Site settings + theme + effects (docs/features/settings.md, theme.md). */
 definePageMeta({ layout: 'admin' });
@@ -19,10 +19,23 @@ const theme = ref({
   primaryColor: null as string | null,
   defaultMode: 'dark' as 'dark' | 'light',
   allowToggle: true,
+  background: 'particles' as HeroBackground,
   particles: { density: 'medium' as 'low' | 'medium' | 'high', linkDistance: 140, speed: 0.3, interactive: true, clickAddsDots: true, depthLayers: true },
 });
 const animations = ref({ enabled: true, typingEffect: true, scrollReveal: true, clickEffect: { type: 'ripple' as 'ripple' | 'connect' | 'none' } });
 const glass = ref({ enabled: true });
+
+/** Hero / intro background styles (docs/features/theme.md). */
+const backgrounds: { key: HeroBackground; name: string; description: string; icon: string }[] = [
+  { key: 'particles', name: 'Particle network', description: 'Dots linked by lines, reacts to the mouse', icon: 'lucide:share-2' },
+  { key: 'stars', name: 'Starfield', description: 'Drifting dots without lines', icon: 'lucide:sparkles' },
+  { key: 'aurora', name: 'Aurora', description: 'Slow-moving color glows', icon: 'lucide:cloud-sun' },
+  { key: 'grid', name: 'Grid', description: 'Moving grid lines + mouse spotlight', icon: 'lucide:grid-3x3' },
+  { key: 'dots', name: 'Dot matrix', description: 'Moving dot pattern + mouse spotlight', icon: 'lucide:grip' },
+  { key: 'gradient', name: 'Soft gradient', description: 'Still color glows, calmest', icon: 'lucide:sunrise' },
+  { key: 'none', name: 'None', description: 'Plain background color', icon: 'lucide:square' },
+];
+const usesParticles = computed(() => theme.value.background === 'particles' || theme.value.background === 'stars');
 
 onMounted(async () => {
   try {
@@ -126,10 +139,31 @@ const customColor = computed({
           <UiSwitch v-model="theme.allowToggle" label="Visitors can switch Dark / Light" />
         </div>
       </AdminCard>
-      <AdminCard title="Hero particle network">
+      <AdminCard title="Hero background" description="Shown behind the hero and the intro screen.">
+        <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <button
+            v-for="b in backgrounds"
+            :key="b.key"
+            type="button"
+            class="flex items-start gap-3 rounded-xl border-2 p-3 text-left transition"
+            :class="theme.background === b.key ? 'border-primary bg-primary/5' : 'border-border hover:border-muted'"
+            :aria-pressed="theme.background === b.key"
+            @click="theme.background = b.key"
+          >
+            <span class="grid size-10 shrink-0 place-items-center rounded-lg" :class="theme.background === b.key ? 'bg-primary text-on-primary' : 'bg-text/5 text-muted'">
+              <Icon :name="b.icon" class="size-5" />
+            </span>
+            <span>
+              <span class="block text-sm font-medium text-text">{{ b.name }}</span>
+              <span class="block text-xs text-muted">{{ b.description }}</span>
+            </span>
+          </button>
+        </div>
+      </AdminCard>
+      <AdminCard v-if="usesParticles" :title="theme.background === 'stars' ? 'Starfield' : 'Particle network'">
         <div class="grid gap-4 sm:grid-cols-2">
           <UiInput v-model="theme.particles.density" label="Density" :options="[{ value: 'low', label: 'Low' }, { value: 'medium', label: 'Medium' }, { value: 'high', label: 'High' }]" />
-          <UiField :label="`Line length: ${theme.particles.linkDistance}px`">
+          <UiField v-if="theme.background === 'particles'" :label="`Line length: ${theme.particles.linkDistance}px`">
             <input v-model.number="theme.particles.linkDistance" type="range" min="80" max="220" step="10" class="w-full accent-primary" />
           </UiField>
           <UiField :label="`Speed: ${theme.particles.speed}`">

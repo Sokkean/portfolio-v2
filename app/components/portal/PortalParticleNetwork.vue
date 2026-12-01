@@ -5,14 +5,16 @@ import type { ThemeSettings } from '~/types/api';
  * Hero background: animated network of dots and lines (reference design).
  * Client-only canvas; pauses off-screen / in hidden tabs; static for reduced motion.
  */
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   settings?: ThemeSettings['particles'];
   animate?: boolean;
   /** Stop animating (e.g. while the intro screen covers the hero), resume when false. */
   paused?: boolean;
   /** Fade the bottom edge into the page background (hero). */
   fadeBottom?: boolean;
-}>();
+  /** Draw the connecting lines (false = a drifting starfield). */
+  links?: boolean;
+}>(), { links: true });
 
 const canvas = ref<HTMLCanvasElement | null>(null);
 const { isDark } = useTheme();
@@ -23,7 +25,7 @@ function themeColors() {
   return {
     color: styles.getPropertyValue('--color-primary').trim() || '#4f7cff',
     dot: Number(styles.getPropertyValue('--particle-alpha')) || 0.6,
-    line: Number(styles.getPropertyValue('--line-alpha')) || 0.25,
+    line: props.links ? Number(styles.getPropertyValue('--line-alpha')) || 0.25 : 0,
   };
 }
 
@@ -34,7 +36,7 @@ onMounted(() => {
   const colors = themeColors();
   network = new ParticleNetwork(canvas.value, {
     density: s.density ?? 'medium',
-    linkDistance: s.linkDistance ?? 140,
+    linkDistance: props.links ? (s.linkDistance ?? 140) : 80,
     speed: s.speed ?? 0.3,
     interactive: (s.interactive ?? true) && window.matchMedia('(hover: hover)').matches,
     clickAddsDots: s.clickAddsDots ?? true,
