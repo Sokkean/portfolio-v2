@@ -3,20 +3,20 @@
 // Secrets: copy worker/secrets.example.json → worker/secrets.json, fill it in, `pnpm cf:secrets` (once, and when they change).
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "portfolio-api",
+  "name": "portfolio-v2",
   "main": "worker/index.ts",
   "compatibility_date": "2026-11-01",
   "upload_source_maps": true,
-  "observability": { "enabled": true },
-
+  "observability": {
+    "enabled": true
+  },
   // Until the domain is set up, the API is reachable on https://portfolio-api.<your-subdomain>.workers.dev
   "workers_dev": true,
   // Same domain as the site (cookies stay SameSite=Strict, no CORS): uncomment and use your domain.
   // "routes": [{ "pattern": "yourdomain.com/api/*", "zone_name": "yourdomain.com" }],
-
   "containers": [
     {
-      "name": "portfolio-api",
+      "name": "portfolio-v2",
       "class_name": "ApiContainer",
       // Built from the backend Dockerfile; its last stage (`runtime`) is the production image.
       "image": "./Dockerfile",
@@ -27,15 +27,27 @@
     }
   ],
   "durable_objects": {
-    "bindings": [{ "name": "API_CONTAINER", "class_name": "ApiContainer" }]
+    "bindings": [
+      {
+        "name": "API_CONTAINER",
+        "class_name": "ApiContainer"
+      }
+    ]
   },
   "exports": {
-    "ApiContainer": { "type": "durable-object", "storage": "sqlite", "container": "portfolio-api" }
+    "ApiContainer": {
+      "type": "durable-object",
+      "storage": "sqlite",
+      "container": "portfolio-api"
+    }
   },
-
   // Scheduled jobs → POST /api/internal/cron (worker/index.ts). Times are UTC.
-  "triggers": { "crons": ["0 * * * *", "0 3 * * *"] },
-
+  "triggers": {
+    "crons": [
+      "0 * * * *",
+      "0 3 * * *"
+    ]
+  },
   // Plain settings passed to the container (secrets: worker/secrets.example.json).
   "vars": {
     "NODE_ENV": "production",
