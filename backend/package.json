@@ -4,6 +4,7 @@
   "description": "",
   "author": "",
   "private": true,
+  "packageManager": "pnpm@10.34.9",
   "license": "UNLICENSED",
   "type": "module",
   "scripts": {

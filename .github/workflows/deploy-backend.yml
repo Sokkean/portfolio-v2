@@ -5,12 +5,9 @@
 # Repository variable (optional): API_URL, e.g. https://portfolio-api.<subdomain>.workers.dev, for the smoke test
 name: Deploy backend
 
+# Manual only: pushes to main are deployed by Cloudflare Workers Builds (Git integration).
+# Run this to migrate + deploy from GitHub instead (e.g. if a Cloudflare build cannot build the image).
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'backend/**'
-      - '.github/workflows/deploy-backend.yml'
   workflow_dispatch:
 
 concurrency:
