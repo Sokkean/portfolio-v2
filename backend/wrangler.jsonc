@@ -10,7 +10,7 @@
   "observability": {
     "enabled": true
   },
-  // Until the domain is set up, the API is reachable on https://portfolio-api.<your-subdomain>.workers.dev
+  // Until the domain is set up, the API is reachable on https://portfolio-v2.<your-subdomain>.workers.dev
   "workers_dev": true,
   // Same domain as the site (cookies stay SameSite=Strict, no CORS): uncomment and use your domain.
   // "routes": [{ "pattern": "yourdomain.com/api/*", "zone_name": "yourdomain.com" }],
@@ -38,7 +38,7 @@
     "ApiContainer": {
       "type": "durable-object",
       "storage": "sqlite",
-      "container": "portfolio-api"
+      "container": "portfolio-v2"
     }
   },
   // Scheduled jobs → POST /api/internal/cron (worker/index.ts). Times are UTC.
