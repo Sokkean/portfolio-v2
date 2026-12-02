@@ -143,4 +143,4 @@ Visitor opens site (page served from Nuxt cache, refreshed when admin publishes)
 - [x] Language: bilingual-ready data model from MVP (`{ en, km }` JSON fields); English only on the site until Phase 3
 - [x] Analytics: Umami Cloud
 - [x] Email: Resend (transactional email API)
-- [x] Hosting: **Cloudflare**: Nuxt on Workers, NestJS Docker image on Cloudflare Containers, KV cache, Cron Triggers, Turnstile; Docker for local development (see [deployment.md](architecture/deployment.md))
+- [x] Hosting: **Cloudflare**: Nuxt on Workers, NestJS Docker image on Render (free; Cloudflare Containers once on Workers Paid), KV cache, Turnstile; scheduled jobs via GitHub Actions; Docker for local development (see [deployment.md](architecture/deployment.md))

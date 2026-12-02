@@ -5,30 +5,30 @@
 ## Overview
 
 - **Docker** is used for local development (whole stack in one command) and to package the **backend** image.
-- **Cloudflare** hosts everything in production:
+- **Cloudflare** hosts the frontend, DNS and edge cache; the **backend** runs on **Render** (free) while the Cloudflare account is on the Free plan:
 
 | Part | Runs on | Why |
 |---|---|---|
 | DNS, HTTPS, CDN, WAF, DDoS | Cloudflare (domain on Cloudflare) | Free, automatic SSL |
 | **Frontend** (Nuxt 4 SSR portal + admin) | **Cloudflare Workers** (Nitro preset `cloudflare_module`, static files via Workers Assets) | Fast at the edge, near-zero cost |
-| **Backend** (NestJS) | **Cloudflare Containers**: our backend Docker image, started by a small gateway Worker | Runs normal Node.js (Prisma, sharp, scrypt) which Workers alone cannot |
+| **Backend** (NestJS) | **Render** free web service running our backend Docker image (`render.yaml`). Alternative: **Cloudflare Containers** (needs Workers Paid) | Runs normal Node.js (Prisma, sharp, scrypt) which Workers alone cannot |
 | **Database** (PostgreSQL) | **Neon** (serverless Postgres, region close to the container) | Cloudflare has no managed PostgreSQL; containers have no persistent disk |
 | **Files** (images, CV) | **GitHub**: public repo `portfolio-media`, each upload is a commit; served by the **jsDelivr** CDN (`STORAGE_DRIVER=github`). Cloudflare R2 driver kept as an alternative | Free, versioned by git, no extra account |
 | **Image resizing** | Cloudflare Images transformations via `@nuxt/image` `cloudflare` provider | No resize servers |
 | **Cache** for SSR pages | Workers KV (Nitro cache storage) | Stale-while-revalidate at the edge |
-| **Scheduled jobs** | Cloudflare **Cron Triggers** on the gateway Worker | Container sleeps when idle, so in-process cron is not reliable |
+| **Scheduled jobs** | **GitHub Actions** schedule (`backend-cron.yml`) calling `POST /api/internal/cron` (Cron Triggers on the gateway Worker with Containers) | The backend sleeps when idle, so in-process cron is not reliable |
 | **Spam protection** | Cloudflare **Turnstile** on the contact form and admin login | Free, no puzzles for real users |
 | Email | Resend | Cloudflare Email Routing only receives mail |
 | Analytics | Umami Cloud | No server to host Umami |
 | Errors | Sentry | |
 
-Cloudflare Containers are generally available since April 2026 and need the Workers Paid plan ($5/month). Check current limits and prices before launch: <https://developers.cloudflare.com/containers/pricing/>.
+Cloudflare Containers are generally available since April 2026 and need the Workers Paid plan ($5/month); on the Free plan `wrangler deploy` fails at `/containers/me`. Check current limits and prices before launch: <https://developers.cloudflare.com/containers/pricing/>.
 
 ## Request Routing (same domain)
 
 ```
 https://yourdomain.com
-  ├── /api/*   → Worker "portfolio-api" (route) → Container (NestJS :3001)
+  ├── /api/*   → Worker "portfolio-web" proxy → Render "portfolio-api" (NestJS)   [Containers: Worker "portfolio-v2" route → Container]
   └── /*       → Worker "portfolio-web" (Nuxt SSR + static assets)
 https://cdn.jsdelivr.net/gh/<owner>/portfolio-media@main/<key> → files in the GitHub media repo (CDN)
 ```
@@ -81,7 +81,32 @@ FROM deps AS dev                → for docker-compose (watch mode)
 ```
 The same `runtime` image is deployed to Cloudflare Containers, so what runs locally is what runs in production.
 
-## Cloudflare Containers (backend)
+## Backend on Render (free plan, current)
+
+The account is on the Cloudflare Workers **Free** plan, and Cloudflare Containers need Workers Paid. So the backend Docker image runs on **Render** (free web service). The frontend stays on Cloudflare Workers and forwards `/api/*` to Render, so the browser still sees one domain.
+
+| File | What it does |
+|---|---|
+| `render.yaml` (repo root) | Blueprint: web service `portfolio-api`, `runtime: docker`, `rootDir: backend`, plan `free`, region `singapore`, health check `/api/health`, `autoDeployTrigger: checksPass`; env vars (`sync: false` = asked once in the dashboard, `JWT_ACCESS_SECRET` generated) |
+| `.github/workflows/backend-migrate.yml` | `prisma migrate deploy` on Neon when `backend/prisma/**` changes on `main` (free plan has no pre-deploy command). Render waits for this check before deploying the commit |
+| `.github/workflows/backend-cron.yml` | Hourly `publish` + `retry-mail`, daily 03:00 UTC `all`: `POST {API_URL}/api/internal/cron` with `x-cron-secret` (free plan has no cron jobs). Retries while a sleeping instance wakes up |
+| `frontend/nuxt.config.ts` | With `NUXT_API_PROXY_TARGET` set at build time (e.g. `https://portfolio-api.onrender.com`), production proxies `/api/**` to the backend |
+
+**Free plan limits:** the service sleeps after ~15 minutes without requests; the next request waits ~1 minute (portal pages are mostly served from the Nuxt cache). 750 instance hours per month (one always-on service fits). The disk is temporary: media go to the GitHub media repo.
+
+### Deploy the backend on Render (step by step)
+
+1. **Render:** sign in with GitHub → **New → Blueprint** → choose this repository. Render reads `render.yaml` and asks for every `sync: false` value: `DATABASE_URL` (Neon **pooled**), `APP_URL`, `GITHUB_STORAGE_TOKEN`, `CRON_SECRET` (any random 32+ characters), and the optional ones (leave empty if not used yet). Apply: the first build takes a few minutes.
+2. **Media repo:** see step 2 of the Cloudflare guide below (public repo `portfolio-media` + fine-grained token).
+3. **GitHub → Settings → Secrets and variables → Actions:** secrets `DATABASE_URL` (Neon, direct non-pooler string) and `CRON_SECRET` (same value as on Render); variable `API_URL` = the Render URL, e.g. `https://portfolio-api.onrender.com`.
+4. **Cloudflare:** disconnect the Git build of Worker `portfolio-v2` (Settings → Build → Disconnect), or every push fails there.
+5. Check: open `https://portfolio-api.onrender.com/api/health`.
+
+Every deploy: push to `main` (changes under `backend/`). Render builds `backend/Dockerfile` and rolls out when the health check passes.
+
+## Cloudflare Containers (backend, alternative: needs Workers Paid)
+
+Kept ready for when the account moves to Workers Paid; then disconnect Render and reconnect the Cloudflare Git build.
 
 Files in `backend/` (built; the deploy tools are devDependencies of the backend, no separate package):
 
@@ -173,7 +198,8 @@ Secrets live in GitHub Actions secrets and `wrangler secret put` (never in the r
 
 | Service | Plan | Cost |
 |---|---|---|
-| Cloudflare Workers Paid (Workers + Containers + KV) | includes container CPU/memory allowance | ~$5 |
+| Render (backend) | free web service | $0 |
+| Cloudflare Workers (frontend + KV) | Free plan (Workers Paid ~$5 only if moving the backend to Containers) | $0 |
 | Cloudflare R2 | free tier (10 GB) | $0 |
 | Neon | free tier | $0 |
 | Umami Cloud, Resend, Sentry | free tiers | $0 |
@@ -182,7 +208,7 @@ Secrets live in GitHub Actions secrets and `wrangler secret put` (never in the r
 ## Environment Variables (summary)
 
 ```
-# backend (container, set via wrangler secrets)
+# backend (Render environment; with Containers: wrangler secrets)
 DATABASE_URL (Neon pooled), JWT_ACCESS_SECRET, JWT_REFRESH_SECRET, ADMIN_EMAIL, ADMIN_PASSWORD,
 STORAGE_DRIVER=github, GITHUB_STORAGE_REPO, GITHUB_STORAGE_TOKEN, GITHUB_STORAGE_BRANCH, MEDIA_PUBLIC_URL,
 (or STORAGE_DRIVER=r2 with R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET), RESEND_API_KEY, MAIL_FROM, ADMIN_NOTIFY_EMAIL, TURNSTILE_SECRET_KEY,
@@ -197,4 +223,4 @@ STORAGE_DRIVER=local, SMTP_HOST=mailpit
 
 ## Fallback
 
-If Cloudflare Containers ever don't fit (limits, cold starts), run the same backend Docker image on any small VPS and expose it through a **Cloudflare Tunnel** on `yourdomain.com/api/*`. Nothing else changes: frontend, R2, Neon and DNS stay on Cloudflare.
+If Render or Cloudflare Containers ever don't fit (limits, cold starts), run the same backend Docker image on any small VPS and expose it through a **Cloudflare Tunnel** on `yourdomain.com/api/*`. Nothing else changes: frontend, R2, Neon and DNS stay on Cloudflare.

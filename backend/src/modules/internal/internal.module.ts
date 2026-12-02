@@ -14,8 +14,8 @@ import { ProjectsService } from '../projects/projects.service.js';
 const jobQuery = z.object({ job: z.enum(['publish', 'cleanup', 'retry-mail', 'all']).default('all') });
 
 /**
- * Scheduled jobs, triggered by Cloudflare Cron Triggers (the container sleeps,
- * so there is no in-process scheduler). Unknown without the secret: 404.
+ * Scheduled jobs, triggered by GitHub Actions (.github/workflows/backend-cron.yml) or Cloudflare Cron Triggers
+ * (the backend sleeps when idle, so there is no in-process scheduler). Unknown without the secret: 404.
  */
 @Public()
 @SkipThrottle()

@@ -1,0 +1,42 @@
+# Scheduled jobs: calls POST /api/internal/cron (the backend has no in-process cron, and Render's
+# free plan has no cron jobs). A sleeping free instance wakes up on the call (~1 min), hence the retries.
+#
+# Repository secret: CRON_SECRET (same value as on Render)
+# Repository variable: API_URL, e.g. https://portfolio-api.onrender.com
+# Note: GitHub pauses scheduled workflows after 60 days without commits; re-enable it in the Actions tab.
+name: Backend cron
+
+on:
+  schedule:
+    - cron: '0 * * * *' # hourly: publish scheduled content, retry failed notification emails
+    - cron: '0 3 * * *' # daily 03:00 UTC: everything, including spam cleanup
+  workflow_dispatch:
+    inputs:
+      job:
+        description: Job to run
+        type: choice
+        options: [all, publish, retry-mail, cleanup]
+        default: all
+
+jobs:
+  cron:
+    runs-on: ubuntu-latest
+    if: vars.API_URL != ''
+    steps:
+      - name: Call /api/internal/cron
+        env:
+          API_URL: ${{ vars.API_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          JOB: ${{ inputs.job || (github.event.schedule == '0 3 * * *' && 'all') || 'hourly' }}
+        run: |
+          call() {
+            curl -fsS --retry 6 --retry-delay 20 --retry-all-errors --max-time 90 \
+              -X POST -H "x-cron-secret: $CRON_SECRET" "$API_URL/api/internal/cron?job=$1"
+            echo
+          }
+          if [ "$JOB" = "hourly" ]; then
+            call publish
+            call retry-mail
+          else
+            call "$JOB"
+          fi

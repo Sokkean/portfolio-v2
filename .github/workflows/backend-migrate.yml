@@ -1,0 +1,43 @@
+# Applies Prisma migrations to Neon (Render's free plan has no pre-deploy command).
+# Render waits for this check (render.yaml: autoDeployTrigger: checksPass) before deploying the commit.
+#
+# Repository secret: DATABASE_URL (Neon; the direct, non-pooler string is best for migrations)
+name: Backend migrate
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'backend/prisma/**'
+      - '.github/workflows/backend-migrate.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: backend-migrate
+  cancel-in-progress: false
+
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: backend/package.json # pnpm version from "packageManager"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: backend/pnpm-lock.yaml
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: prisma migrate deploy
+        run: pnpm prisma migrate deploy
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
