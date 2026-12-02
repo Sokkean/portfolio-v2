@@ -54,7 +54,6 @@ my-portfolio/
 │   └── wrangler.toml             # Worker "portfolio-web": assets, KV cache binding, service binding to API
 └── .github/workflows/
     ├── ci.yml                    # lint, type-check, test, build (+ docker build of backend)
-    ├── deploy-backend.yml        # on main (backend/**): migrate Neon → wrangler deploy (container)  [built]
     ├── deploy.yml                # on main: deploy web (frontend Worker)
     └── backup.yml                # nightly pg_dump of Neon → R2
 ```
@@ -114,7 +113,7 @@ One-time setup:
 5. **GitHub → Settings → Secrets and variables → Actions:** secrets `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `DATABASE_URL` (Neon; the direct, non-pooler string is best for migrations); variable `API_URL` (optional, for the smoke test). Create the environment `production` (add required reviewers there for manual approval).
 6. **Media files:** copy the local `backend/uploads/` folders (`2026-12/...`) into the root of the media repo with the same paths and push (the database stores keys, not URLs).
 
-Every deploy: push to `main`. **Cloudflare Workers Builds** (Worker `portfolio-api` connected to the GitHub repo: root directory `backend`, build command empty, deploy command `pnpm prisma migrate deploy && npx wrangler deploy`, build variable `DATABASE_URL`) installs with pnpm 10 (`packageManager` in `package.json`) and deploys. Fallback: run the *Deploy backend* GitHub workflow manually. It installs, runs `prisma migrate deploy` on Neon, then `wrangler deploy` (build image → push to Cloudflare registry → roll out), then waits for `GET /api/health`. The first deploy can take several minutes before the container answers.
+Every deploy: push to `main`. **Cloudflare Workers Builds** (Worker `portfolio-v2` connected to the GitHub repo: root directory `backend`, build command empty, deploy command `pnpm prisma migrate deploy && npx wrangler deploy`, build variable `DATABASE_URL`) installs with pnpm 10 (`packageManager` in `package.json`) and deploys. The deploy command runs `prisma migrate deploy` on Neon, then `wrangler deploy` (build image → push to Cloudflare registry → roll out). The build token needs the **Containers** permission, and the account the Workers Paid plan. Manual deploy from a machine with Docker: `pnpm prisma migrate deploy && pnpm cf:deploy` in `backend/`. The first deploy can take several minutes before the container answers.
 
 Useful (in `backend/`): `pnpm cf:tail` (live logs), `pnpm wrangler containers list`, `pnpm wrangler containers images list`.
 
