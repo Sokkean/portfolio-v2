@@ -1,9 +1,10 @@
 // Backend on Cloudflare Containers (docs/architecture/deployment.md).
-// Deploy: `pnpm cf:deploy` in backend/ (needs Docker running; the CI workflow does this for you).
+// Deploy: `pnpm cf:deploy` in backend/ (needs Docker running); pushes to main are deployed by Cloudflare Workers Builds.
 // Secrets: copy worker/secrets.example.json → worker/secrets.json, fill it in, `pnpm cf:secrets` (once, and when they change).
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "portfolio-v2",
+  "account_id": "39af9130250d2201754e02008bb3f336",
   "main": "worker/index.ts",
   "compatibility_date": "2026-11-01",
   "upload_source_maps": true,
