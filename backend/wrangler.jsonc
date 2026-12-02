@@ -1,0 +1,54 @@
+// Backend on Cloudflare Containers (docs/architecture/deployment.md).
+// Deploy: `pnpm cf:deploy` in backend/ (needs Docker running; the CI workflow does this for you).
+// Secrets: copy worker/secrets.example.json → worker/secrets.json, fill it in, `pnpm cf:secrets` (once, and when they change).
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "portfolio-api",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-11-01",
+  "upload_source_maps": true,
+  "observability": { "enabled": true },
+
+  // Until the domain is set up, the API is reachable on https://portfolio-api.<your-subdomain>.workers.dev
+  "workers_dev": true,
+  // Same domain as the site (cookies stay SameSite=Strict, no CORS): uncomment and use your domain.
+  // "routes": [{ "pattern": "yourdomain.com/api/*", "zone_name": "yourdomain.com" }],
+
+  "containers": [
+    {
+      "name": "portfolio-api",
+      "class_name": "ApiContainer",
+      // Built from the backend Dockerfile; its last stage (`runtime`) is the production image.
+      "image": "./Dockerfile",
+      "image_build_context": ".",
+      // basic = 1/4 vCPU, 1 GiB: enough for NestJS + Prisma on a portfolio.
+      "instance_type": "basic",
+      "max_instances": 1
+    }
+  ],
+  "durable_objects": {
+    "bindings": [{ "name": "API_CONTAINER", "class_name": "ApiContainer" }]
+  },
+  "exports": {
+    "ApiContainer": { "type": "durable-object", "storage": "sqlite", "container": "portfolio-api" }
+  },
+
+  // Scheduled jobs → POST /api/internal/cron (worker/index.ts). Times are UTC.
+  "triggers": { "crons": ["0 * * * *", "0 3 * * *"] },
+
+  // Plain settings passed to the container (secrets: worker/secrets.example.json).
+  "vars": {
+    "NODE_ENV": "production",
+    "APP_URL": "https://yourdomain.com",
+    "STORAGE_DRIVER": "github",
+    "GITHUB_STORAGE_REPO": "Sokkean/portfolio-media",
+    "GITHUB_STORAGE_BRANCH": "main",
+    "MEDIA_PUBLIC_URL": "https://cdn.jsdelivr.net/gh/Sokkean/portfolio-media@main",
+    // For Cloudflare R2 instead: STORAGE_DRIVER "r2", R2_BUCKET "portfolio-media", MEDIA_PUBLIC_URL https://media.yourdomain.com + R2_* secrets.
+    "MAIL_FROM": "Portfolio <no-reply@yourdomain.com>",
+    "CONTACT_AUTO_REPLY": "false",
+    "REFRESH_TOKEN_DAYS": "7",
+    "NUXT_REVALIDATE_URL": "https://yourdomain.com/_revalidate",
+    "UMAMI_API_URL": "https://api.umami.is/v1"
+  }
+}

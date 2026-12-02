@@ -13,7 +13,7 @@
 | **Frontend** (Nuxt 4 SSR portal + admin) | **Cloudflare Workers** (Nitro preset `cloudflare_module`, static files via Workers Assets) | Fast at the edge, near-zero cost |
 | **Backend** (NestJS) | **Cloudflare Containers**: our backend Docker image, started by a small gateway Worker | Runs normal Node.js (Prisma, sharp, scrypt) which Workers alone cannot |
 | **Database** (PostgreSQL) | **Neon** (serverless Postgres, region close to the container) | Cloudflare has no managed PostgreSQL; containers have no persistent disk |
-| **Files** (images, CV) | **Cloudflare R2** (+ public bucket on a custom domain `media.yourdomain.com`) | Same account, free egress |
+| **Files** (images, CV) | **GitHub**: public repo `portfolio-media`, each upload is a commit; served by the **jsDelivr** CDN (`STORAGE_DRIVER=github`). Cloudflare R2 driver kept as an alternative | Free, versioned by git, no extra account |
 | **Image resizing** | Cloudflare Images transformations via `@nuxt/image` `cloudflare` provider | No resize servers |
 | **Cache** for SSR pages | Workers KV (Nitro cache storage) | Stale-while-revalidate at the edge |
 | **Scheduled jobs** | Cloudflare **Cron Triggers** on the gateway Worker | Container sleeps when idle, so in-process cron is not reliable |
@@ -30,7 +30,7 @@ Cloudflare Containers are generally available since April 2026 and need the Work
 https://yourdomain.com
   ├── /api/*   → Worker "portfolio-api" (route) → Container (NestJS :3001)
   └── /*       → Worker "portfolio-web" (Nuxt SSR + static assets)
-https://media.yourdomain.com → R2 bucket (public, cached by Cloudflare)
+https://cdn.jsdelivr.net/gh/<owner>/portfolio-media@main/<key> → files in the GitHub media repo (CDN)
 ```
 
 - One origin for the browser, so the refresh-token cookie keeps `SameSite=Strict` and no CORS is needed.
@@ -43,16 +43,19 @@ my-portfolio/
 ├── docker-compose.yml            # local dev: postgres, backend, frontend (hot reload), mailpit
 ├── backend/
 │   ├── Dockerfile                # multi-stage: build → node:22-slim runtime (used locally AND by Cloudflare Containers)
-│   ├── .dockerignore
-│   └── cloudflare/
-│       ├── wrangler.toml         # gateway Worker + container config + cron triggers + route /api/*
-│       └── src/index.ts          # gateway: forwards requests to the container, handles cron → /api/internal/cron
+│   ├── .dockerignore             # excludes worker/, wrangler.jsonc, .wrangler from the image
+│   ├── wrangler.jsonc            # gateway Worker + container config + cron triggers + route /api/*
+│   └── worker/
+│       ├── index.ts              # gateway: forwards requests to the container, handles cron → /api/internal/cron
+│       ├── tsconfig.json         # Workers types (worker/ is excluded from the Nest tsconfig)
+│       └── secrets.example.json  # template for wrangler secret bulk (real worker/secrets.json is git-ignored)
 ├── frontend/
 │   ├── Dockerfile                # optional: run the Nuxt node build in Docker locally
 │   └── wrangler.toml             # Worker "portfolio-web": assets, KV cache binding, service binding to API
 └── .github/workflows/
     ├── ci.yml                    # lint, type-check, test, build (+ docker build of backend)
-    ├── deploy.yml                # on main: migrate DB → deploy API (container) → deploy web
+    ├── deploy-backend.yml        # on main (backend/**): migrate Neon → wrangler deploy (container)  [built]
+    ├── deploy.yml                # on main: deploy web (frontend Worker)
     └── backup.yml                # nightly pg_dump of Neon → R2
 ```
 
@@ -81,30 +84,39 @@ The same `runtime` image is deployed to Cloudflare Containers, so what runs loca
 
 ## Cloudflare Containers (backend)
 
-`backend/cloudflare/wrangler.toml` (summary):
-```toml
-name = "portfolio-api"
-main = "src/index.ts"
-routes = [{ pattern = "yourdomain.com/api/*", zone_name = "yourdomain.com" }]
+Files in `backend/` (built; the deploy tools are devDependencies of the backend, no separate package):
 
-[[containers]]
-class_name = "ApiContainer"
-image = "../Dockerfile"          # wrangler builds and pushes the image on deploy
-instance_type = "basic"          # small instance is enough for a portfolio
-max_instances = 1                # single admin, low traffic; keeps state simple
+| File | What it does |
+|---|---|
+| `wrangler.jsonc` | Worker `portfolio-api`: container `portfolio-api` built from `./Dockerfile` (last stage `runtime`), `instance_type: "basic"` (1/4 vCPU, 1 GiB), `max_instances: 1`; Durable Object binding `API_CONTAINER` + `exports` entry (`storage: "sqlite"`, `container: "portfolio-api"`); cron triggers; plain `vars` |
+| `worker/index.ts` | `ApiContainer` (`@cloudflare/containers`): port 3001, `sleepAfter = "10m"`, passes vars + secrets to the container as environment variables. `fetch` forwards `/api/*` with the visitor IP (`x-forwarded-for` from `cf-connecting-ip`). `scheduled` calls `POST /api/internal/cron` with `x-cron-secret` |
+| `worker/secrets.example.json` | Template for `pnpm cf:secrets` (= `wrangler secret bulk worker/secrets.json`; the real file is git-ignored) |
+| `package.json` scripts | `cf:deploy` (wrangler deploy), `cf:secrets`, `cf:tail` (live logs), `cf:typecheck` (type-check `worker/`) |
 
-[triggers]
-crons = ["*/5 * * * *", "0 3 * * *"]   # scheduled publish every 5 min, daily cleanup
-```
-
-Gateway Worker (`src/index.ts`): forwards every `/api/*` request to the `ApiContainer` instance (default port 3001, `sleepAfter = "15m"`), passes secrets as environment variables, and on a cron event calls `POST /api/internal/cron?job=...` with a secret header.
+**Cron triggers (UTC):** `0 * * * *` → `publish` + `retry-mail`; `0 3 * * *` → `all` (also cleanup). Hourly keeps cost low: the container may sleep between runs (a 5-minute cron would keep it awake all day).
 
 **Rules for running in a container**
-- The container's disk is temporary: files always go to R2 (`STORAGE_DRIVER=r2` in production).
-- Do not rely on `@nestjs/schedule`; scheduled publish, spam cleanup and email retries run through `POST /api/internal/cron` (protected by `CRON_SECRET`, not reachable without it).
-- Login lockout and rate-limit counters that must survive restarts are stored in the database (lockout already is); the in-memory throttler is acceptable with `max_instances = 1`.
-- **Cold start:** after 15 minutes idle the container sleeps; the next API request waits a few seconds. Visitors are rarely affected because portal pages are served from the edge cache (KV). The admin may see a short delay on the first request. The `*/5` cron keeps it warm during the day if needed (small extra cost).
-- Database connection: Neon **pooled** connection string (`-pooler` host) with `connection_limit=5`.
+- The container's disk is temporary: files always go to the GitHub media repo (`STORAGE_DRIVER=github`) or R2, never to local disk.
+- **GitHub media repo:** every file in it is public (also images of draft content), so never upload private files. Upload = 1 commit (thumbnail = a 2nd); a 409 conflict is retried. Keys are unique, so a new file shows on jsDelivr right away; a deleted file can stay on the CDN for up to 7 days. Uploads are capped at 5 MB (GitHub allows 100 MB, jsDelivr serves up to 20 MB per file). Keep the repo well under 1 GB.
+- Do not rely on `@nestjs/schedule`; scheduled publish, spam cleanup and email retries run through `POST /api/internal/cron` (protected by `CRON_SECRET`, 404 without it).
+- Login lockout is stored in the database; the in-memory throttler is fine with `max_instances = 1`.
+- **Cold start:** after 10 minutes idle the container sleeps; the next API request waits a few seconds. Visitors are rarely affected because portal pages are served from the edge cache (KV).
+- Database: Neon **pooled** connection string (`-pooler` host) in the `DATABASE_URL` secret.
+- The image must run on `linux/amd64` (wrangler builds it for that platform). `wrangler deploy` needs Docker, so deploys run in GitHub Actions.
+
+### Deploy the backend (step by step)
+
+One-time setup:
+1. **Cloudflare:** Workers Paid plan (Containers need it). Create an API token with *Workers Scripts: Edit*, *Containers: Edit* (and *Workers Routes: Edit* once a domain route is used). Note the Account ID.
+2. **Media repo (GitHub):** create a **public** repository `portfolio-media` with a first commit (e.g. a README) on `main`. Create a fine-grained personal access token limited to that repo with *Contents: Read and write*; it goes into the `GITHUB_STORAGE_TOKEN` secret. Set `GITHUB_STORAGE_REPO` and `MEDIA_PUBLIC_URL` (`https://cdn.jsdelivr.net/gh/<owner>/portfolio-media@main`) in `wrangler.jsonc`.
+3. **Edit `backend/wrangler.jsonc` `vars`:** replace `yourdomain.com` (APP_URL, MAIL_FROM, NUXT_REVALIDATE_URL). When the domain is on Cloudflare, uncomment `routes` (`yourdomain.com/api/*`).
+4. **Worker secrets:** `cd backend && cp worker/secrets.example.json worker/secrets.json`, fill it in, then `pnpm wrangler login` and `pnpm cf:secrets`. Delete `worker/secrets.json` afterwards (it is git-ignored either way). Secrets stay on the Worker across deploys.
+5. **GitHub → Settings → Secrets and variables → Actions:** secrets `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `DATABASE_URL` (Neon; the direct, non-pooler string is best for migrations); variable `API_URL` (optional, for the smoke test). Create the environment `production` (add required reviewers there for manual approval).
+6. **Media files:** copy the local `backend/uploads/` folders (`2026-12/...`) into the root of the media repo with the same paths and push (the database stores keys, not URLs).
+
+Every deploy: push to `main` (changes under `backend/`) or run the *Deploy backend* workflow manually. It installs, runs `prisma migrate deploy` on Neon, then `wrangler deploy` (build image → push to Cloudflare registry → roll out), then waits for `GET /api/health`. The first deploy can take several minutes before the container answers.
+
+Useful (in `backend/`): `pnpm cf:tail` (live logs), `pnpm wrangler containers list`, `pnpm wrangler containers images list`.
 
 ## Cloudflare Workers (frontend)
 
@@ -131,7 +143,7 @@ Gateway Worker (`src/index.ts`): forwards every `/api/*` request to the `ApiCont
 
 `deploy.yml` on push to `main` (with manual approval):
 1. `prisma migrate deploy` against Neon `main`
-2. `wrangler deploy` in `backend/cloudflare/` (builds the Docker image, pushes it to Cloudflare's registry, rolls out the container)
+2. `pnpm cf:deploy` in `backend/` (builds the Docker image, pushes it to Cloudflare's registry, rolls out the container)
 3. `nuxi build` + `wrangler deploy` in `frontend/`
 4. Upload source maps to Sentry, tag the release
 5. Smoke test: `GET /api/health` and `GET /` return 200
@@ -142,7 +154,7 @@ Secrets live in GitHub Actions secrets and `wrangler secret put` (never in the r
 
 - Nightly `backup.yml` (GitHub Actions schedule 03:00): `pg_dump` from Neon → gzip → upload to a **private** R2 bucket `portfolio-backups`.
 - Keep 7 daily + 4 weekly + 6 monthly (R2 lifecycle rules + workflow cleanup).
-- Media bucket: R2 object versioning on.
+- Media: the GitHub media repo keeps every version in git history (a deleted file can be restored from an earlier commit).
 - **Restore is tested** once before launch (restore a dump into a Neon branch) and documented in `README.md`.
 
 ## Monitoring & Errors
@@ -173,8 +185,8 @@ Secrets live in GitHub Actions secrets and `wrangler secret put` (never in the r
 ```
 # backend (container, set via wrangler secrets)
 DATABASE_URL (Neon pooled), JWT_ACCESS_SECRET, JWT_REFRESH_SECRET, ADMIN_EMAIL, ADMIN_PASSWORD,
-STORAGE_DRIVER=r2, R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY,
-R2_BUCKET, R2_PUBLIC_URL, RESEND_API_KEY, MAIL_FROM, ADMIN_NOTIFY_EMAIL, TURNSTILE_SECRET_KEY,
+STORAGE_DRIVER=github, GITHUB_STORAGE_REPO, GITHUB_STORAGE_TOKEN, GITHUB_STORAGE_BRANCH, MEDIA_PUBLIC_URL,
+(or STORAGE_DRIVER=r2 with R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET), RESEND_API_KEY, MAIL_FROM, ADMIN_NOTIFY_EMAIL, TURNSTILE_SECRET_KEY,
 NUXT_REVALIDATE_URL, REVALIDATE_SECRET, CRON_SECRET, UMAMI_API_URL, UMAMI_API_TOKEN,
 UMAMI_WEBSITE_ID, SENTRY_DSN
 # frontend (Worker vars / secrets)

@@ -1,7 +1,12 @@
 # Backend image: `dev` for docker compose, `runtime` for Cloudflare Containers (docs/architecture/deployment.md)
 FROM node:22-slim AS base
-RUN corepack enable && apt-get update && apt-get install -y --no-install-recommends openssl && rm -rf /var/lib/apt/lists/*
+# pnpm 10 pinned (the lockfile is pnpm 10); no download prompt in CI
+ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
+RUN corepack enable && corepack prepare pnpm@10 --activate && apt-get update && apt-get install -y --no-install-recommends openssl && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
+# prisma.config.ts reads DATABASE_URL even for `prisma generate`: placeholder for build stages only
+# (the runtime stage below starts fresh and gets the real value from the container env).
+ENV DATABASE_URL=postgresql://build:build@localhost:5432/build
 
 FROM base AS deps
 COPY package.json pnpm-lock.yaml ./

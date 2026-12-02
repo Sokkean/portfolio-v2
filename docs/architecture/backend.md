@@ -43,7 +43,7 @@ backend/
 │       ├── health/                  # GET /api/health (database ping)
 │       ├── internal/                # POST /api/internal/cron (CRON_SECRET): scheduled publish, cleanup, email retries
 │       ├── mail/                    # MailService (Resend) + templates
-│       ├── storage/                 # StorageService (local / R2 drivers)
+│       ├── storage/                 # StorageService (local / R2 / GitHub drivers)
 │       ├── profile/                 # features/profile.md
 │       ├── skills/                  # features/skills.md
 │       ├── experiences/             # features/experience.md
@@ -94,4 +94,4 @@ backend/
 
 ## Libraries
 
-`@nestjs/config`, `@nestjs/authentication` (global guard, `@Public()`, scrypt `PasswordHasher`, access tokens), `@nestjs/throttler`, `zod` (validation via `StandardSchemaValidationPipe`), `cookie-parser`, `prisma` + `@prisma/client` + `@prisma/adapter-pg`, `marked`, `multer` (built into `@nestjs/platform-express`), `sharp` (image resize), `sanitize-html`, `resend` (email), `@aws-sdk/client-s3` (Cloudflare R2), `@sentry/nestjs`.
+`@nestjs/config`, `@nestjs/authentication` (global guard, `@Public()`, scrypt `PasswordHasher`, access tokens), `@nestjs/throttler`, `zod` (validation via `StandardSchemaValidationPipe`), `cookie-parser`, `prisma` + `@prisma/client` + `@prisma/adapter-pg`, `marked`, `multer` (built into `@nestjs/platform-express`), `sharp` (image resize), `sanitize-html`, `resend` (email), `@aws-sdk/client-s3` (Cloudflare R2; the GitHub driver uses plain `fetch`), `@sentry/nestjs`.

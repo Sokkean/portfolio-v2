@@ -26,7 +26,7 @@ The features in [../features/](../features/) repeat the same operations. These a
 | `sanitizeHtml(html)` / `renderMarkdown(md)` | `common/utils/sanitize.ts` | Portal content, projects, posts |
 | `checkContrast(fg, bg)` → ratio | `common/utils/color.ts` | Theme (primary color, buttons, icons) |
 | `RevalidateService.paths(paths[])` (calls Nuxt `/_revalidate`) | `common/services/revalidate.service.ts` | Every admin write that changes public data |
-| `StorageService` (`put`, `delete`, `url`; local / R2 drivers) | `modules/storage/` | Media uploads, CV, thumbnails |
+| `StorageService` (`put`, `delete`, `url`; local / R2 / GitHub drivers) | `modules/storage/` | Media uploads, CV, thumbnails |
 | `MailService.send(template, to, data)` (Resend) | `modules/mail/` | Contact notification, auto-reply, new sign-in alerts |
 | `Translatable` type + `TranslatableDto` + `pick(field, locale)` | `common/types/`, `common/utils/translate.ts` | Every translatable text field |
 | `@Public()`, `@RequireFeature()`, `@CurrentUser()` | `common/decorators/` | All controllers |

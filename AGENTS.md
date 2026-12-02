@@ -38,7 +38,7 @@ The docs are the source of truth:
 - **Responses:** success is `{ data, meta? }`, errors are `{ statusCode, message, error }`, and pagination uses `?page=&limit=`.
 - **Translatable text:** visitor-facing text fields are stored as JSON `{ en, km? }` (English required). Public endpoints take `?locale=` and return plain strings; admin endpoints use the full object. UI labels come from `frontend/i18n/locales/en.json`. See [docs/features/portal/language.md](docs/features/portal/language.md).
 - **Caching:** public pages are cached by Nuxt (`swr` route rules). After any admin write to public data, call `RevalidateService.paths([...])`. No other cache code.
-- **Files and email:** only through `StorageService` (local in dev, Cloudflare R2 in production) and `MailService` (Resend; Mailpit in dev).
+- **Files and email:** only through `StorageService` (local in dev; a public GitHub repo served by jsDelivr in production, Cloudflare R2 as an alternative) and `MailService` (Resend; Mailpit in dev).
 - **Hosting (Cloudflare):** frontend runs on Cloudflare Workers (no Node-only APIs in Nuxt server code); backend is a Docker image on Cloudflare Containers and must stay **stateless** (no local files, no in-process cron: use `POST /api/internal/cron`). Database is Neon in production, Docker Postgres locally. Local dev: `docker compose up`. See [docs/architecture/deployment.md](docs/architecture/deployment.md).
 - **Analytics:** Umami only (script on portal pages, `useTrack()` for events). Do not build custom tracking.
 - **Frontend:** follow the Nuxt 4 `app/` directory convention. Components are grouped as `ui/`, `portal/`, `sections/` and `admin/`. The admin area is client-only (`ssr: false`); public pages use SSR with `useSeoMeta()`.

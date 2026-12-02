@@ -15,12 +15,15 @@ const envSchema = z.object({
   ADMIN_PASSWORD: z.string().min(8).optional(),
   ADMIN_NOTIFY_EMAIL: z.email().optional(),
 
-  STORAGE_DRIVER: z.enum(['local', 'r2']).default('local'),
+  STORAGE_DRIVER: z.enum(['local', 'r2', 'github']).default('local'),
   MEDIA_PUBLIC_URL: z.string().default('/api/uploads'),
   R2_ACCOUNT_ID: z.string().optional(),
   R2_ACCESS_KEY_ID: z.string().optional(),
   R2_SECRET_ACCESS_KEY: z.string().optional(),
   R2_BUCKET: z.string().optional(),
+  GITHUB_STORAGE_REPO: z.string().regex(/^[\w.-]+\/[\w.-]+$/,'GITHUB_STORAGE_REPO must be owner/repo').optional(),
+  GITHUB_STORAGE_TOKEN: z.string().optional(),
+  GITHUB_STORAGE_BRANCH: z.string().default('main'),
 
   MAIL_FROM: z.string().default('Portfolio <no-reply@localhost>'),
   RESEND_API_KEY: z.string().optional(),

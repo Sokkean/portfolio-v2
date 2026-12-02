@@ -108,7 +108,7 @@ Visitor opens site (page served from Nuxt cache, refreshed when admin publishes)
 2. Content lifecycle: `DRAFT → PUBLISHED / SCHEDULED → ARCHIVED`, with soft delete and restore.
 3. Slugs are unique per resource; old slugs redirect.
 4. One admin account (email + password, no 2FA); admin endpoints only require a valid JWT (no roles or permissions).
-5. Images and files are stored through one `StorageService` (local disk in dev, Cloudflare R2 in production) and referenced by `media_id`.
+5. Images and files are stored through one `StorageService` (local disk in dev, a public GitHub repository in production, R2 as an alternative) and referenced by `media_id`.
 6. **Single source of truth:** each piece of data lives in one place (e.g. name and photo only in Profile; the hero reads them from there).
 7. **Two different "hide" switches:** Feature Toggles hide a whole feature (pages + API, 404). Portal Content only orders and shows/hides sections on the home page. The admin always shows *why* something is hidden.
 8. Portal content changes are drafts until published.
@@ -138,9 +138,9 @@ Visitor opens site (page served from Nuxt cache, refreshed when admin publishes)
 - [x] Repo layout: monorepo (`/backend` + `/frontend`)
 - [x] Single admin account, no roles, no 2FA (password only)
 - [x] Blog: Phase 3, inactive by default
-- [x] File storage: local disk in dev, Cloudflare R2 in production, behind one `StorageService`
+- [x] File storage: local disk in dev, a public GitHub repository (`STORAGE_DRIVER=github`, served by jsDelivr) in production, behind one `StorageService`; Cloudflare R2 driver kept as an alternative
 - [x] Database: PostgreSQL in Docker locally, Neon (serverless Postgres) in production
 - [x] Language: bilingual-ready data model from MVP (`{ en, km }` JSON fields); English only on the site until Phase 3
 - [x] Analytics: Umami Cloud
 - [x] Email: Resend (transactional email API)
-- [x] Hosting: **Cloudflare**: Nuxt on Workers, NestJS Docker image on Cloudflare Containers, R2, KV cache, Cron Triggers, Turnstile; Docker for local development (see [deployment.md](architecture/deployment.md))
+- [x] Hosting: **Cloudflare**: Nuxt on Workers, NestJS Docker image on Cloudflare Containers, KV cache, Cron Triggers, Turnstile; Docker for local development (see [deployment.md](architecture/deployment.md))
