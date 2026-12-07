@@ -1,0 +1,35 @@
+// Frontend (Nuxt SSR portal + admin) on Cloudflare Workers Free (docs/architecture/deployment.md).
+// Build: NUXT_API_PROXY_TARGET=<Render backend URL> pnpm build   → .output/
+// Deploy: pnpm cf:deploy (= wrangler deploy). Cloudflare Workers Builds: root directory `frontend`,
+// build command `pnpm build`, deploy command `npx wrangler deploy`, build variable NUXT_API_PROXY_TARGET.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Must match the Worker's name in the Cloudflare dashboard (the one connected to the Git repo).
+  "name": "portfolio-v2",
+  "account_id": "39af9130250d2201754e02008bb3f336",
+  "main": ".output/server/index.mjs",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": ".output/public",
+    "binding": "ASSETS"
+  },
+  "observability": { "enabled": true },
+
+  // Until the domain is on Cloudflare the site is at https://portfolio-v2.<your-subdomain>.workers.dev.
+  "workers_dev": true,
+  // "routes": [{ "pattern": "yourdomain.com", "custom_domain": true }],
+
+  // SSR page cache (nuxt.config.ts → nitro.storage.cache). No id: `wrangler deploy` creates the namespace.
+  "kv_namespaces": [{ "binding": "CACHE" }],
+
+  // Runtime config (plain values). Secrets: `pnpm wrangler secret put NUXT_REVALIDATE_SECRET`.
+  "vars": {
+    "NUXT_PUBLIC_SITE_URL": "https://portfolio-v2.<your-subdomain>.workers.dev",
+    // Server-side (SSR) API calls go straight to the backend on Render.
+    "NUXT_API_BASE": "https://portfolio-api.onrender.com/api"
+    // "NUXT_PUBLIC_TURNSTILE_SITE_KEY": "",
+    // "NUXT_PUBLIC_UMAMI_ID": "",
+    // "NUXT_PUBLIC_UMAMI_HOST": ""
+  }
+}

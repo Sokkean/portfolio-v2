@@ -28,8 +28,8 @@
 
 ```
 https://yourdomain.com
-  ├── /api/*   → Worker "portfolio-web" (Nuxt proxy) → Render "portfolio-api" (NestJS)
-  └── /*       → Worker "portfolio-web" (Nuxt SSR + static assets)
+  ├── /api/*   → Worker "portfolio-v2" (Nuxt proxy) → Render "portfolio-api" (NestJS)
+  └── /*       → Worker "portfolio-v2" (Nuxt SSR + static assets)
 https://cdn.jsdelivr.net/gh/<owner>/portfolio-media@main/<key> → files in the GitHub media repo (CDN)
 ```
 
@@ -47,7 +47,7 @@ my-portfolio/
 │   └── .dockerignore
 ├── frontend/
 │   ├── Dockerfile                # optional: run the Nuxt node build in Docker locally
-│   └── wrangler.toml             # Worker "portfolio-web": assets, KV cache binding
+│   └── wrangler.jsonc            # Worker "portfolio-v2": static assets, KV cache binding, runtime vars     [built]
 └── .github/workflows/
     ├── backend-migrate.yml       # prisma migrate deploy on Neon when backend/prisma changes  [built]
     ├── backend-cron.yml          # hourly / daily POST /api/internal/cron                     [built]
@@ -109,11 +109,25 @@ Every deploy: push to `main` (changes under `backend/`). Render builds `backend/
 
 ## Cloudflare Workers (frontend, Free plan)
 
-- `nuxt.config.ts`: `nitro: { preset: 'cloudflare_module', storage: { cache: { driver: 'cloudflare-kv-binding', binding: 'CACHE' } } }`.
-- `routeRules`: `'/api/**'` proxy to the backend, `'/': { swr: 3600 }`, `'/projects/**': { swr: 3600 }`, `'/admin/**': { ssr: false }`.
-- `server/routes/_revalidate.post.ts`: the backend calls it after publishing; it deletes the affected keys from KV (`RevalidateService.paths([...])`).
+| File | What it does |
+|---|---|
+| `frontend/wrangler.jsonc` | Worker `portfolio-v2` (must match the name in the dashboard): `main: .output/server/index.mjs`, static files from `.output/public`, `nodejs_compat`, KV binding `CACHE` (no id: `wrangler deploy` creates the namespace), `vars` `NUXT_PUBLIC_SITE_URL` and `NUXT_API_BASE` (SSR calls go straight to Render) |
+| `frontend/nuxt.config.ts` | Production: `nitro.preset: 'cloudflare_module'`, cache storage `cloudflare-kv-binding` (`CACHE`); `/api/**` proxy to `NUXT_API_PROXY_TARGET` (build time); icon data fetched from jsDelivr on demand (`icon.serverBundle.remote`) |
+| `frontend/package.json` | `cf:deploy` = `wrangler deploy` |
+
+- **Size:** the Worker is ~250 KB gzipped (Free limit 3 MB). Bundling the full icon collections made it 5 MB, so production loads icon data from jsDelivr through `/_nuxt_icon`; keep it that way.
+- **CPU:** Workers Free allows 10 ms CPU per request; time spent waiting for the backend does not count. Cached pages (`swr` + KV) are cheap. If uncached pages hit the limit (error 1102), cache more routes or reduce the work per page.
+- `server/routes/_revalidate.post.ts`: the backend calls it after publishing; it deletes the cached pages from KV (`RevalidateService.paths([...])`).
 - Images use the absolute URLs the API returns (jsDelivr), already resized at upload.
 - Turnstile site key in runtime config; widget on the contact form and admin login (token verified by the backend).
+- Check the production build locally in the Workers runtime: `pnpm build`, then `npx wrangler dev`. Put local overrides such as `NUXT_API_BASE=http://127.0.0.1:3001/api` in `frontend/.dev.vars` (git-ignored).
+
+### Deploy the frontend (step by step)
+
+1. Cloudflare → Workers & Pages → **portfolio-v2** → Settings → Build: **Root directory** `frontend`, **Build command** `pnpm build`, **Deploy command** `npx wrangler deploy`, **Build variable** `NUXT_API_PROXY_TARGET` = the Render URL (e.g. `https://portfolio-api.onrender.com`).
+2. In `frontend/wrangler.jsonc` set `NUXT_API_BASE` (Render URL + `/api`) and `NUXT_PUBLIC_SITE_URL` (the workers.dev URL or your domain).
+3. Cache-clearing secret: Worker → Settings → Variables and Secrets → `NUXT_REVALIDATE_SECRET` (same value as the backend's `REVALIDATE_SECRET`); set the backend's `NUXT_REVALIDATE_URL` to `<site URL>/_revalidate`.
+4. Push to `main` (or Retry build), then open the workers.dev URL.
 
 ## Database (Neon)
 
@@ -131,7 +145,7 @@ Every deploy: push to `main` (changes under `backend/`). Render builds `backend/
 4. Build frontend; `docker build` backend (`runtime` target)
 
 Backend deploys are done by Render (above). `deploy.yml` on push to `main`:
-1. `nuxi build` + `wrangler deploy` in `frontend/` (with `NUXT_API_PROXY_TARGET`)
+1. Cloudflare Workers Builds runs `pnpm build` + `npx wrangler deploy` in `frontend/` (with `NUXT_API_PROXY_TARGET`)
 2. Upload source maps to Sentry, tag the release
 3. Smoke test: `GET /api/health` and `GET /` return 200
 
