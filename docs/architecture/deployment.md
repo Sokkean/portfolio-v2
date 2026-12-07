@@ -15,7 +15,7 @@
 | **Frontend** (Nuxt 4 SSR portal + admin) | **Cloudflare Workers** Free (Nitro preset `cloudflare_module`, static files via Workers Assets) | Fast at the edge, $0 |
 | **Backend** (NestJS) | **Render** free web service running our backend Docker image (`render.yaml`) | Runs normal Node.js (Prisma, sharp, scrypt) which Workers alone cannot |
 | **Database** (PostgreSQL) | **Neon** free (serverless Postgres, region close to the backend) | The backend has no persistent disk |
-| **Files** (images, CV) | **GitHub**: public repo `portfolio-media`, each upload is a commit; served by the **jsDelivr** CDN (`STORAGE_DRIVER=github`) | Free, versioned by git, no extra account |
+| **Files** (images, CV) | **GitHub**: the `media` branch of this public repo (`portfolio-v2`), each upload is a commit; served by the **jsDelivr** CDN (`STORAGE_DRIVER=github`) | Free, versioned by git, no extra account |
 | **Image sizes** | Done once at upload by the backend (`sharp`: WebP 1920 px + 480 px thumbnail) | No image service needed |
 | **Cache** for SSR pages | Workers KV (Nitro cache storage) | Stale-while-revalidate at the edge |
 | **Scheduled jobs** | **GitHub Actions** schedule (`backend-cron.yml`) calling `POST /api/internal/cron` | The backend sleeps when idle, so in-process cron is not reliable |
@@ -30,7 +30,7 @@
 https://yourdomain.com
   ├── /api/*   → Worker "portfolio-v2" (Nuxt proxy) → Render "portfolio-api" (NestJS)
   └── /*       → Worker "portfolio-v2" (Nuxt SSR + static assets)
-https://cdn.jsdelivr.net/gh/<owner>/portfolio-media@main/<key> → files in the GitHub media repo (CDN)
+https://cdn.jsdelivr.net/gh/<owner>/portfolio-v2@media/<key> → files on the repo's `media` branch (CDN)
 ```
 
 - One origin for the browser, so the refresh-token cookie keeps `SameSite=Strict` and no CORS is needed.
@@ -99,10 +99,10 @@ The same `runtime` image runs on Render, so what runs locally is what runs in pr
 
 ### Deploy the backend (step by step)
 
-1. **Media repo (GitHub):** create a **public** repository `portfolio-media` with a first commit (e.g. a README) on `main`. Create a fine-grained personal access token limited to that repo with *Contents: Read and write* (it becomes `GITHUB_STORAGE_TOKEN`). `GITHUB_STORAGE_REPO` and `MEDIA_PUBLIC_URL` are set in `render.yaml`.
+1. **Media branch (GitHub):** media lives on the orphan branch `media` of this public repo (it holds only uploaded files, no code, so uploads never trigger a `main` deploy). Create a fine-grained personal access token limited to `portfolio-v2` with *Contents: Read and write* (it becomes `GITHUB_STORAGE_TOKEN`). `GITHUB_STORAGE_REPO` and `MEDIA_PUBLIC_URL` are set in `render.yaml`.
 2. **Render:** sign in with GitHub → **New → Blueprint** → choose this repository. Render reads `render.yaml` and asks for every `sync: false` value: `DATABASE_URL` (Neon **pooled**), `APP_URL`, `GITHUB_STORAGE_TOKEN`, `CRON_SECRET` (any random 32+ characters), and the optional ones (leave empty if not used yet). Apply: the first build takes a few minutes.
 3. **GitHub → Settings → Secrets and variables → Actions:** secrets `DATABASE_URL` (Neon, direct non-pooler string) and `CRON_SECRET` (same value as on Render); variable `API_URL` = the Render URL, e.g. `https://portfolio-api.onrender.com`.
-4. **Media files:** copy the local `backend/uploads/` folders (`2026-12/...`) into the root of the media repo with the same paths and push (the database stores keys, not URLs).
+4. **Media files:** copy the local `backend/uploads/` folders (`2026-12/...`) into the root of the `media` branch with the same paths and push (the database stores keys, not URLs).
 5. Check: open `https://portfolio-api.onrender.com/api/health`.
 
 Every deploy: push to `main` (changes under `backend/`). Render builds `backend/Dockerfile` and rolls out when the health check passes.

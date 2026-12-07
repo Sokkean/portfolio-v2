@@ -28,16 +28,17 @@ services:
       - key: REFRESH_TOKEN_DAYS
         value: '7'
 
-      # Media: committed to a public GitHub repo, served by jsDelivr
+      # Media: committed to the `media` branch of this (public) repo, served by jsDelivr.
+      # A separate branch so uploads never trigger deploys of `main`.
       - key: STORAGE_DRIVER
         value: github
       - key: GITHUB_STORAGE_REPO
-        value: Sokkean/portfolio-media
+        value: Sokkean/portfolio-v2
       - key: GITHUB_STORAGE_BRANCH
-        value: main
+        value: media
       - key: MEDIA_PUBLIC_URL
-        value: https://cdn.jsdelivr.net/gh/Sokkean/portfolio-media@main
-      - key: GITHUB_STORAGE_TOKEN # fine-grained token: Contents read/write on portfolio-media only
+        value: https://cdn.jsdelivr.net/gh/Sokkean/portfolio-v2@media
+      - key: GITHUB_STORAGE_TOKEN # fine-grained token: Contents read/write on portfolio-v2 only
         sync: false
 
       # Email
