@@ -42,13 +42,6 @@
       "container": "portfolio-v2"
     }
   },
-  // Scheduled jobs → POST /api/internal/cron (worker/index.ts). Times are UTC.
-  "triggers": {
-    "crons": [
-      "0 * * * *",
-      "0 3 * * *"
-    ]
-  },
   // Plain settings passed to the container (secrets: worker/secrets.example.json).
   "vars": {
     "NODE_ENV": "production",
