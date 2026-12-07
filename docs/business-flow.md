@@ -8,7 +8,7 @@ This is the entry point. Each feature has its own file in [features/](features/)
 
 ```
 my-portfolio/
-├── backend/            # NestJS API (Docker image → Cloudflare Containers) → http://localhost:3001/api
+├── backend/            # NestJS API (Docker image → Render) → http://localhost:3001/api
 ├── frontend/           # Nuxt 4 app (→ Cloudflare Workers) → http://localhost:3002
 ├── docs/
 │   ├── business-flow.md        # this overview
@@ -16,7 +16,8 @@ my-portfolio/
 │   │   └── portal/             # web portal (visitor-facing) features
 │   └── architecture/           # backend.md, frontend.md, reusable-code.md, deployment.md
 ├── docker-compose.yml          # local dev: postgres, backend, frontend, mailpit
-├── .github/workflows/          # ci.yml, deploy.yml (Cloudflare), backup.yml
+├── render.yaml                 # backend on Render (free plan)
+├── .github/workflows/          # backend-migrate.yml, backend-cron.yml (built); ci.yml, deploy.yml (frontend), backup.yml
 ├── AGENTS.md
 ├── CLAUDE.md
 └── README.md
@@ -108,14 +109,14 @@ Visitor opens site (page served from Nuxt cache, refreshed when admin publishes)
 2. Content lifecycle: `DRAFT → PUBLISHED / SCHEDULED → ARCHIVED`, with soft delete and restore.
 3. Slugs are unique per resource; old slugs redirect.
 4. One admin account (email + password, no 2FA); admin endpoints only require a valid JWT (no roles or permissions).
-5. Images and files are stored through one `StorageService` (local disk in dev, a public GitHub repository in production, R2 as an alternative) and referenced by `media_id`.
+5. Images and files are stored through one `StorageService` (local disk in dev, a public GitHub repository in production) and referenced by `media_id`.
 6. **Single source of truth:** each piece of data lives in one place (e.g. name and photo only in Profile; the hero reads them from there).
 7. **Two different "hide" switches:** Feature Toggles hide a whole feature (pages + API, 404). Portal Content only orders and shows/hides sections on the home page. The admin always shows *why* something is hidden.
 8. Portal content changes are drafts until published.
 9. Public forms are rate-limited and spam-protected.
 10. **Translatable text fields are stored as `{ "en": "...", "km": "..." }` from day one** (English required, Khmer optional) so the language switcher can be added later without changing the database.
 11. Public pages are cached by Nuxt (stale-while-revalidate); the backend triggers a revalidation when the admin publishes or saves public data.
-12. Site and API run on the same domain (Cloudflare routes `/api/*` to the backend container, everything else to the Nuxt Worker) so cookies and CORS stay simple.
+12. Site and API run on the same domain (the Nuxt Worker serves the site and proxies `/api/*` to the backend on Render) so cookies and CORS stay simple.
 13. Visitor analytics are handled by Umami (cookie-less, privacy-friendly); no custom tracking code.
 
 ---
@@ -138,9 +139,9 @@ Visitor opens site (page served from Nuxt cache, refreshed when admin publishes)
 - [x] Repo layout: monorepo (`/backend` + `/frontend`)
 - [x] Single admin account, no roles, no 2FA (password only)
 - [x] Blog: Phase 3, inactive by default
-- [x] File storage: local disk in dev, a public GitHub repository (`STORAGE_DRIVER=github`, served by jsDelivr) in production, behind one `StorageService`; Cloudflare R2 driver kept as an alternative
+- [x] File storage: local disk in dev, a public GitHub repository (`STORAGE_DRIVER=github`, served by jsDelivr) in production, behind one `StorageService`
 - [x] Database: PostgreSQL in Docker locally, Neon (serverless Postgres) in production
 - [x] Language: bilingual-ready data model from MVP (`{ en, km }` JSON fields); English only on the site until Phase 3
 - [x] Analytics: Umami Cloud
 - [x] Email: Resend (transactional email API)
-- [x] Hosting: **Cloudflare**: Nuxt on Workers, NestJS Docker image on Render (free; Cloudflare Containers once on Workers Paid), KV cache, Turnstile; scheduled jobs via GitHub Actions; Docker for local development (see [deployment.md](architecture/deployment.md))
+- [x] Hosting: **Cloudflare**: Nuxt on Workers, NestJS Docker image on Render; **free plans only** (no paid services such as Cloudflare Containers or R2), KV cache, Turnstile; scheduled jobs via GitHub Actions; Docker for local development (see [deployment.md](architecture/deployment.md))

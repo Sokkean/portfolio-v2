@@ -22,7 +22,7 @@ Central storage for all images and files. Every other feature picks images from 
 Admin selects files → POST /api/admin/media (multipart)
   → Validate type (jpg, png, webp, svg, pdf) and size (≤ 5 MB)
   → Images: resize (max 1920px) and convert to webp with sharp; create thumbnail
-  → StorageService.put(file) → local disk in dev (`backend/uploads/`) or, in production, a commit to the public GitHub media repo (`STORAGE_DRIVER=github`) or Cloudflare R2
+  → StorageService.put(file) → local disk in dev (`backend/uploads/`) or, in production, a commit to the public GitHub media repo (`STORAGE_DRIVER=github`)
      (driver chosen by STORAGE_DRIVER, see architecture/deployment.md)
   → Save media record (storage key, not a full URL) → return { id, url, thumbnailUrl }
 
@@ -35,7 +35,7 @@ Other feature forms → "Choose image" → AdminMediaPicker modal → select →
 - A file still used by any record cannot be deleted (API returns 409 with where it is used).
 - Alt text is required for images used on the portal (accessibility and SEO).
 - File names are replaced by a UUID on storage to avoid collisions.
-- Only `StorageService` reads or writes files; URLs are built by `StorageService.url(key)`, so moving between local disk, GitHub and R2 only needs the files copied with the same keys and a new `MEDIA_PUBLIC_URL` (no data change).
+- Only `StorageService` reads or writes files; URLs are built by `StorageService.url(key)`, so moving between local disk and GitHub only needs the files copied with the same keys and a new `MEDIA_PUBLIC_URL` (no data change).
 
 ## Database
 

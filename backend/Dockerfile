@@ -1,4 +1,4 @@
-# Backend image: `dev` for docker compose, `runtime` for Cloudflare Containers (docs/architecture/deployment.md)
+# Backend image: `dev` for docker compose, `runtime` for Render (docs/architecture/deployment.md)
 FROM node:22-slim AS base
 # pnpm 10 pinned (the lockfile is pnpm 10); no download prompt in CI
 ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0

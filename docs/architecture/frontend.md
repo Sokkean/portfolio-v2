@@ -82,7 +82,7 @@ frontend/
 - Animations: CSS keyframes in `assets/css/main.css` + the `v-reveal` directive (`plugins/animations.client.ts`) + shared components (`PortalTypingText`, `PortalCounter`, `PortalParticleNetwork`, `PortalClickEffect`); respect reduced motion. See [features/portal/animations.md](../features/portal/animations.md).
 - Deployed to **Cloudflare Workers** (Nitro preset `cloudflare_module`); SSR page cache stored in Workers KV. Code must be Workers-compatible (no Node-only APIs such as `fs` in server code).
 - Portal uses SSR; admin is client-only. `routeRules`: `'/': { swr: 3600 }`, `'/projects/**': { swr: 3600 }`, `'/admin/**': { ssr: false }`. In production Cloudflare routes `/api/*` to the backend; in dev Nuxt proxies `/api` to `localhost:3001`.
-- Images use the absolute URLs the API returns (`StorageService.url`: jsDelivr for the GitHub media repo, or the R2 media domain).
+- Images use the absolute URLs the API returns (`StorageService.url`: jsDelivr for the GitHub media repo).
 - Cloudflare Turnstile widget on the contact form and admin login.
 - Analytics: Umami script on portal pages only; custom events through `useTrack()`.
 - Errors: `@sentry/nuxt`.

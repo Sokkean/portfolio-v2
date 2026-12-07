@@ -17,7 +17,7 @@ export class ProfilePublicController {
     return localize(profile, locale);
   }
 
-  /** Sends the CV as a download with its original file name (works for local disk and R2). */
+  /** Sends the CV as a download with its original file name (works for local disk and GitHub storage). */
   @Get('cv')
   @RequireFeature('cv_download')
   async cv() {

@@ -39,10 +39,9 @@ export default defineNuxtConfig({
   },
 
   routeRules: {
-    // Browser → /api is the backend, on the same domain (cookies stay first-party). Nuxt proxies it
-    // locally, and in production when NUXT_API_PROXY_TARGET is set at build time (backend on Render).
-    // Without it, production expects /api/* to be routed in front of Nuxt (Cloudflare Containers).
-    ...((!isProd || process.env.NUXT_API_PROXY_TARGET) && { '/api/**': { proxy: `${apiTarget}/api/**` } }),
+    // Browser → /api is the backend, proxied by Nuxt on the same domain (cookies stay first-party).
+    // Production: set NUXT_API_PROXY_TARGET at build time to the backend URL (e.g. https://portfolio-api.onrender.com).
+    '/api/**': { proxy: `${apiTarget}/api/**` },
     '/admin/**': { ssr: false, headers: { 'x-robots-tag': 'noindex, nofollow' } },
     // Edge cache in production, cleared by the backend on publish (server/routes/_revalidate.post.ts).
     ...(isProd && {

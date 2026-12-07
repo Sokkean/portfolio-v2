@@ -1,6 +1,5 @@
 import { mkdir, readFile, unlink, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
-import { DeleteObjectCommand, GetObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { Injectable } from '@nestjs/common';
 import { AppConfig } from '../../config/app-config.service.js';
 
@@ -25,43 +24,6 @@ class LocalDriver implements StorageDriver {
   }
   async delete(key: string): Promise<void> {
     await unlink(join(LOCAL_UPLOAD_DIR, key)).catch(() => undefined);
-  }
-}
-
-/** Cloudflare R2 (S3 API). */
-class R2Driver implements StorageDriver {
-  private readonly s3: S3Client;
-  private readonly bucket: string | undefined;
-
-  constructor(config: AppConfig) {
-    this.bucket = config.get('R2_BUCKET');
-    this.s3 = new S3Client({
-      region: 'auto',
-      endpoint: `https://${config.get('R2_ACCOUNT_ID')}.r2.cloudflarestorage.com`,
-      credentials: {
-        accessKeyId: config.get('R2_ACCESS_KEY_ID') ?? '',
-        secretAccessKey: config.get('R2_SECRET_ACCESS_KEY') ?? '',
-      },
-    });
-  }
-
-  async put(key: string, body: Buffer, contentType: string): Promise<void> {
-    await this.s3.send(
-      new PutObjectCommand({
-        Bucket: this.bucket,
-        Key: key,
-        Body: body,
-        ContentType: contentType,
-        CacheControl: 'public, max-age=31536000, immutable',
-      }),
-    );
-  }
-  async get(key: string): Promise<Buffer> {
-    const res = await this.s3.send(new GetObjectCommand({ Bucket: this.bucket, Key: key }));
-    return Buffer.from(await res.Body!.transformToByteArray());
-  }
-  async delete(key: string): Promise<void> {
-    await this.s3.send(new DeleteObjectCommand({ Bucket: this.bucket, Key: key }));
   }
 }
 
@@ -145,15 +107,14 @@ class GitHubDriver implements StorageDriver {
 
 /**
  * The only code that reads or writes files (docs/architecture/deployment.md, "File Storage").
- * STORAGE_DRIVER: `local` (backend/uploads, dev), `r2` (Cloudflare R2) or `github` (a public GitHub repo).
+ * STORAGE_DRIVER: `local` (backend/uploads, dev) or `github` (a public GitHub repo, production).
  */
 @Injectable()
 export class StorageService {
   private readonly driver: StorageDriver;
 
   constructor(private readonly config: AppConfig) {
-    const name = config.get('STORAGE_DRIVER');
-    this.driver = name === 'r2' ? new R2Driver(config) : name === 'github' ? new GitHubDriver(config) : new LocalDriver();
+    this.driver = config.get('STORAGE_DRIVER') === 'github' ? new GitHubDriver(config) : new LocalDriver();
   }
 
   put(key: string, body: Buffer, contentType: string): Promise<void> {

@@ -11,7 +11,7 @@ import { LOCAL_UPLOAD_DIR } from './modules/storage/storage.service.js';
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
 
-  app.set('trust proxy', 1); // real client IP behind Cloudflare / the Nuxt dev proxy
+  app.set('trust proxy', 1); // real client IP behind the Render / Nuxt proxy
   app.setGlobalPrefix('api');
   app.use(cookieParser());
   app.useGlobalPipes(new StandardSchemaValidationPipe());
@@ -20,7 +20,7 @@ async function bootstrap() {
   app.enableShutdownHooks();
 
   if ((process.env.STORAGE_DRIVER ?? 'local') === 'local') {
-    // Dev only: serve uploaded files (production serves them from R2).
+    // Dev only: serve uploaded files (production serves them from the GitHub media repo via jsDelivr).
     app.useStaticAssets(LOCAL_UPLOAD_DIR, {
       prefix: '/api/uploads',
       maxAge: '7d',

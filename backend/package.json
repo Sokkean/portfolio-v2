@@ -26,14 +26,9 @@
     "db:studio": "prisma studio",
     "db:generate": "prisma generate",
     "cli": "tsx src/cli.ts",
-    "postinstall": "prisma generate",
-    "cf:deploy": "wrangler deploy",
-    "cf:secrets": "wrangler secret bulk worker/secrets.json",
-    "cf:tail": "wrangler tail",
-    "cf:typecheck": "tsc --noEmit -p worker/tsconfig.json"
+    "postinstall": "prisma generate"
   },
   "dependencies": {
-    "@aws-sdk/client-s3": "^3.1178.0",
     "@nestjs/authentication": "^0.1.8",
     "@nestjs/common": "^12.0.1",
     "@nestjs/config": "^12.1.1",
@@ -54,8 +49,6 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@cloudflare/containers": "^0.3.7",
-    "@cloudflare/workers-types": "^5.20261201.1",
     "@nestjs/cli": "^12.0.0",
     "@nestjs/schematics": "^12.0.0",
     "@nestjs/testing": "^12.0.1",
@@ -78,8 +71,7 @@
     "tsx": "^4.23.15",
     "typescript": "^6.0.2",
     "vite": "^8.0.0",
-    "vitest": "^4.1.2",
-    "wrangler": "^4.170.0"
+    "vitest": "^4.1.2"
   },
   "pnpm": {
     "onlyBuiltDependencies": [
@@ -87,9 +79,7 @@
       "prisma",
       "@prisma/engines",
       "@prisma/client",
-      "@nestjs/core",
-      "esbuild",
-      "workerd"
+      "@nestjs/core"
     ]
   }
 }

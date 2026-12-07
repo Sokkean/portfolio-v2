@@ -14,7 +14,3 @@ coverage
 # Local uploads (dev only)
 /uploads
 
-# Cloudflare (wrangler) local state and real Worker secrets (template: worker/secrets.example.json)
-.wrangler
-worker/secrets.json
-.dev.vars
