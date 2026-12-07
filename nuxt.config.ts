@@ -52,7 +52,9 @@ export default defineNuxtConfig({
   },
 
   icon: {
-    serverBundle: { collections: ['lucide', 'logos', 'simple-icons'] },
+    // Production: icon data is fetched from jsDelivr on demand instead of bundled (the full
+    // collections are ~14 MB; Workers Free allows 3 MB gzipped). Icons are picked dynamically in admin.
+    serverBundle: { collections: ['lucide', 'logos', 'simple-icons'], ...(isProd && { remote: 'jsdelivr' as const }) },
     // Default is /api/_nuxt_icon, but /api belongs to the NestJS backend.
     localApiEndpoint: '/_nuxt_icon',
   },
@@ -60,6 +62,16 @@ export default defineNuxtConfig({
   experimental: {
     viewTransition: true,
   },
+
+  // Production runs on Cloudflare Workers Free (frontend/wrangler.jsonc, docs/architecture/deployment.md).
+  // SSR page cache (swr route rules) lives in the KV namespace bound as CACHE.
+  ...(isProd && {
+    nitro: {
+      preset: 'cloudflare_module',
+      cloudflare: { deployConfig: false, nodeCompat: true },
+      storage: { cache: { driver: 'cloudflare-kv-binding', binding: 'CACHE' } },
+    },
+  }),
 
   typescript: { strict: true },
 });
