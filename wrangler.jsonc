@@ -1,8 +1,8 @@
 // Frontend (Nuxt SSR portal + admin) on Cloudflare Workers Free (docs/architecture/deployment.md).
 // Build: NUXT_API_PROXY_TARGET=<Render backend URL> pnpm build   → .output/
-// Deploy: pnpm cf:deploy (= wrangler deploy). Cloudflare Workers Builds: root directory `frontend`,
+// Deploy: pnpm cf:deploy (= wrangler deploy). Cloudflare Workers Builds: root directory `/` (empty),
 // build command `pnpm build`, deploy command `npx wrangler deploy`, build variable NUXT_API_PROXY_TARGET.
-// If the build log shows `/opt/buildhome/repo/backend`, the root directory is still wrong.
+// The backend lives in its own repo (Sokkean/portfolio-backend, on Render).
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   // Must match the Worker's name in the Cloudflare dashboard (the one connected to the Git repo).
