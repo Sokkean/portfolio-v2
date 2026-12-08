@@ -1,0 +1,30 @@
+// WORKAROUND, deploys the FRONTEND, not the backend. The backend runs on Render (render.yaml).
+//
+// The Cloudflare Worker "portfolio-v2" is connected to Git with root directory `/backend`.
+// Without a config here, wrangler auto-generates a broken one ("`assets` ... missing `directory`").
+// This file makes that build deploy the Nuxt frontend from ../frontend instead:
+//   - `build.command` installs and builds ../frontend (runs before every `wrangler deploy`);
+//   - `main` / `assets` point at ../frontend/.output.
+// Keep the settings below in sync with frontend/wrangler.jsonc (the main config).
+// Once the dashboard root directory is `/frontend`, delete this file.
+{
+  "name": "portfolio-v2",
+  "account_id": "39af9130250d2201754e02008bb3f336",
+  "build": {
+    "command": "cd ../frontend && pnpm install --frozen-lockfile && NUXT_API_PROXY_TARGET=${NUXT_API_PROXY_TARGET:-https://portfolio-api.onrender.com} pnpm build"
+  },
+  "main": "../frontend/.output/server/index.mjs",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": "../frontend/.output/public",
+    "binding": "ASSETS"
+  },
+  "observability": { "enabled": true },
+  "workers_dev": true,
+  "kv_namespaces": [{ "binding": "CACHE" }],
+  "vars": {
+    "NUXT_PUBLIC_SITE_URL": "https://portfolio-v2.<your-subdomain>.workers.dev",
+    "NUXT_API_BASE": "https://portfolio-api.onrender.com/api"
+  }
+}

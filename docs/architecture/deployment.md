@@ -125,6 +125,7 @@ Every deploy: push to `main` (changes under `backend/`). Render builds `backend/
 ### Deploy the frontend (step by step)
 
 1. Cloudflare → Workers & Pages → **portfolio-v2** → Settings → Build: **Root directory** `frontend`, **Build command** `pnpm build`, **Deploy command** `npx wrangler deploy`, **Build variable** `NUXT_API_PROXY_TARGET` = the Render URL (e.g. `https://portfolio-api.onrender.com`).
+   *Current workaround:* the Worker is still connected with root directory `backend`, so `backend/wrangler.jsonc` deploys the **frontend** from there (its `build.command` installs and builds `../frontend`, `main`/`assets` point to `../frontend/.output`). Keep it in sync with `frontend/wrangler.jsonc`; delete it once the root directory is `frontend`.
 2. In `frontend/wrangler.jsonc` set `NUXT_API_BASE` (Render URL + `/api`) and `NUXT_PUBLIC_SITE_URL` (the workers.dev URL or your domain).
 3. Cache-clearing secret: Worker → Settings → Variables and Secrets → `NUXT_REVALIDATE_SECRET` (same value as the backend's `REVALIDATE_SECRET`); set the backend's `NUXT_REVALIDATE_URL` to `<site URL>/_revalidate`.
 4. Push to `main` (or Retry build), then open the workers.dev URL.
