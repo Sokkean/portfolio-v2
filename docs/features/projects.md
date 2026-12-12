@@ -84,3 +84,4 @@ CRUD  /api/admin/project-categories      CRUD  /api/admin/tags
 
 - Pages: `projects/index.vue`, `projects/[slug].vue`, `admin/projects/index.vue`, `admin/projects/create.vue`, `admin/projects/[id].vue`
 - Components: `PortalProjectCard`, `PortalProjectFilter`, `PortalGallery`, `sections/SectionProjects`, `AdminDataTable`, `AdminMarkdownEditor`
+- Home section follows the section style (navigation-layout.md, "Section styles"): Cards = glass showcase cards, Editorial = numbered hairline rows, Compact = 2-column grid of small cards. The thumbnail only appears when the project has one (no empty placeholders). Buttons come from `PortalProjectLinks`.

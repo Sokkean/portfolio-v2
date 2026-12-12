@@ -51,4 +51,4 @@ CRUD  /api/admin/skills                        PATCH /api/admin/skills/reorder
 
 - Pages: `admin/skills.vue`
 - Components: `sections/SectionSkills`, `PortalListRow`
-- Portal layout: editorial rows, one per category: the category name and tool count in the left column, the skills as icon + name on the right, separated by hairlines (the accent line draws across a row on hover). The proficiency level is shown as a tooltip.
+- Portal layout follows the section style of the page layout (navigation-layout.md, "Section styles"): Cards = bento tiles with logo chips, Editorial = one hairline row per category, Compact = badge cloud grouped by category. The proficiency level is shown as a tooltip.

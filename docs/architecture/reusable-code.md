@@ -53,8 +53,15 @@ The features in [../features/](../features/) repeat the same operations. These a
 | `ParticleNetwork` engine (`utils/particle-network.ts`) + `PortalParticleNetwork` | `utils/`, `components/portal/` | Hero background, whole-page background option, "Connect" click effect, theme preview |
 | `PortalClickEffect` (one global layer) + `useRipple()` | `components/portal/`, `composables/` | Click effect anywhere + press ripple on buttons and cards |
 | `PortalSectionHeading` | `components/portal/` | Every home-page section heading (accent line + mono label, title, subtitle) |
-| `PortalListRow` (editorial row: meta column + content, hover hairline) | `components/portal/` | Skills, Experience, Education and Services sections |
+| `PortalListRow` (editorial row: meta column + content, hover hairline) | `components/portal/` | Editorial section style (Skills, Projects, Experience, Education, Services) |
+| `useSectionStyle()` (cards / editorial / compact, from the page layout) | `composables/` | Every home section and `PortalSectionHeading` |
+| `PortalCompactItem` (round icon, title, subtitle, meta; expandable) | `components/portal/` | Compact style: Experience, Education, Services |
+| `PortalProjectLinks`, `PortalEducationLinks`, `PortalServiceFeatures` | `components/portal/` | The same buttons / links / feature list in every section style |
+| `PortalHeroButtons` (hero call-to-action buttons, magnetic, pop-in) | `components/portal/` | Every hero style in `SectionHero` |
 | `PortalFilterChips` (All + one pill per option) | `components/portal/` | `PortalFilterBar` (Projects, Blog) |
+| `navIcon(item)` (menu link icon, with defaults per section / page) | `utils/nav.ts` | `PortalDock` (any menu that shows icons) |
+| `siteBrand(portal)` (site name, else the owner's name) | `utils/nav.ts` | `PortalNavbar`, `PortalTopbar`, `PortalFullscreenNav`, `PortalMenuOverlay` |
+| `PortalMenuOverlay` (full-screen menu) | `components/portal/` | Fullscreen layout, Minimal layout on phones |
 | `usePointerParallax(el)` + `.parallax` (`--depth`) / `.tilt` classes | `composables/usePointerParallax.ts`, `assets/css/main.css` | Mouse depth and 3D tilt (hero) |
 | `card-hover` utility | `assets/css/main.css` | Hover lift + accent border on every portal card |
 | `v-magnetic` directive | `plugins/magnetic.client.ts` (+ `.server.ts` no-op) | Call-to-action buttons pulled toward the cursor |

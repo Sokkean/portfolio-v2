@@ -21,7 +21,7 @@ const theme = ref({
   allowToggle: true,
   background: 'particles' as HeroBackground,
   backgroundScope: 'page' as 'hero' | 'page',
-  layout: 'classic' as 'classic' | 'sidebar',
+  layout: 'classic' as 'classic' | 'sidebar' | 'dock' | 'topbar' | 'fullscreen',
   particles: { density: 'medium' as 'low' | 'medium' | 'high', linkDistance: 140, speed: 0.3, interactive: true, clickAddsDots: true, depthLayers: true },
 });
 const animations = ref({ enabled: true, typingEffect: true, scrollReveal: true, clickEffect: { type: 'ripple' as 'ripple' | 'connect' | 'none' } });
@@ -31,6 +31,9 @@ const glass = ref({ enabled: true });
 const layouts = [
   { key: 'classic', name: 'Classic', description: 'Floating navbar, big hero, sections stacked', icon: 'lucide:layout-template' },
   { key: 'sidebar', name: 'Sidebar', description: 'Sticky left column with your info and menu; content scrolls on the right (large screens)', icon: 'lucide:panel-left' },
+  { key: 'dock', name: 'Dock', description: 'Floating icon dock at the bottom (on phones too), content in one focused column', icon: 'lucide:panel-bottom' },
+  { key: 'topbar', name: 'Minimal', description: 'Full-width top bar with numbered links and a hairline, editorial look', icon: 'lucide:panel-top' },
+  { key: 'fullscreen', name: 'Fullscreen menu', description: 'Only your name and a Menu button; the menu opens full screen with giant links', icon: 'lucide:maximize' },
 ] as const;
 
 /** Hero / intro background styles (docs/features/theme.md). */
@@ -164,7 +167,7 @@ const customColor = computed({
           <UiSwitch v-model="theme.allowToggle" label="Visitors can switch Dark / Light" />
         </div>
       </AdminCard>
-      <AdminCard title="Layout" description="How the portal pages are arranged. Phones always use the classic layout.">
+      <AdminCard title="Layout" description="How the portal pages are arranged. On phones, Sidebar falls back to Classic; the other layouts keep their own navigation (Minimal and Fullscreen open a full-screen menu).">
         <div class="grid gap-3 sm:grid-cols-2">
           <button
             v-for="l in layouts"

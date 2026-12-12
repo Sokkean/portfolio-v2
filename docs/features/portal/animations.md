@@ -79,7 +79,7 @@ After the entrance the hero is interactive (3D tilt, mouse depth, magnetic butto
 | Section heading | Fade up; **each word rises out of a mask** one after another (70 ms apart) |
 | About tiles, testimonials | **Zoom in** (`v-reveal:zoom`) with stagger |
 | Services, skill categories | **3D flip up** (`v-reveal:flip`) with stagger |
-| Featured project rows | **Slide in from alternating sides** (`v-reveal:left` / `:right`), matching the alternating layout |
+| Featured project rows | Fade up one after another (`PortalListRow`, the shared editorial row), the accent hairline draws across a row on hover |
 | Education / Contact | Slide in from the side (form from the left, details from the right) |
 | Other cards (project & post grids) | Fade up with **stagger** (80 ms between cards) |
 | Skills | Chips **pop in one after another** (`reveal-child`, 45 ms apart, slight overshoot); level bars fill from 0 to value |

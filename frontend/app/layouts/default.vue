@@ -15,6 +15,11 @@ const animations = computed(() => isOn('portal_animations') && portal.value?.set
 const glass = computed(() => isOn('portal_glass') && portal.value?.settings.glass?.enabled !== false);
 /** Page layout (Settings → Theme → Layout). Sidebar applies on large screens only (CSS `lg:`). */
 const sidebar = computed(() => portal.value?.settings.theme?.layout === 'sidebar');
+/** Dock layout: a floating icon dock at the bottom replaces the navbar on every screen size. */
+const dock = computed(() => portal.value?.settings.theme?.layout === 'dock');
+/** Minimal layout: full-width top bar. Fullscreen layout: brand + Menu button opening a full-screen menu. */
+const topbar = computed(() => portal.value?.settings.theme?.layout === 'topbar');
+const fullscreen = computed(() => portal.value?.settings.theme?.layout === 'fullscreen');
 /** Background behind every page (Settings → Theme → Background → Show on: Whole page, the default). */
 const pageBackground = computed(() => portal.value?.settings.theme?.backgroundScope !== 'hero' && portal.value?.settings.theme?.background !== 'none');
 const clickEffect = computed(() =>
@@ -33,7 +38,7 @@ const themeCss = computed(() => {
 useHead({
   htmlAttrs: {
     class: computed(() =>
-      [!glass.value && 'no-glass', !animations.value && 'no-anim', pageBackground.value && 'bg-page', sidebar.value && 'layout-sidebar', portal.value?.settings.animations?.scrollReveal === false && 'no-reveal']
+      [!glass.value && 'no-glass', !animations.value && 'no-anim', pageBackground.value && 'bg-page', sidebar.value && 'layout-sidebar', dock.value && 'layout-dock', portal.value?.settings.animations?.scrollReveal === false && 'no-reveal']
         .filter(Boolean)
         .join(' '),
     ),
@@ -63,7 +68,10 @@ if (route.path !== '/') introDone.value = true;
     </div>
     <PortalIntro v-if="showIntro" :portal="portal" @done="finishIntro" />
     <!-- Sidebar layout: the sidebar replaces the navbar (and the hero) on large screens -->
-    <div :class="sidebar && 'lg:hidden'"><PortalNavbar :portal="portal" /></div>
+    <PortalDock v-if="dock" :portal="portal" />
+    <PortalTopbar v-else-if="topbar" :portal="portal" />
+    <PortalFullscreenNav v-else-if="fullscreen" :portal="portal" />
+    <div v-else :class="sidebar && 'lg:hidden'"><PortalNavbar :portal="portal" /></div>
     <PortalSidebar v-if="sidebar" :portal="portal" class="hidden lg:flex" />
     <div class="min-w-0">
       <main class="relative isolate">
@@ -71,7 +79,8 @@ if (route.path !== '/') introDone.value = true;
       </main>
       <PortalFooter :portal="portal" />
     </div>
-    <PortalBackToTop v-if="isOn('portal_back_to_top')" />
+    <!-- the dock has its own Home link, so no extra back-to-top button there -->
+    <PortalBackToTop v-if="isOn('portal_back_to_top') && !dock" />
     <ClientOnly><PortalClickEffect :type="clickEffect" /></ClientOnly>
   </div>
 </template>

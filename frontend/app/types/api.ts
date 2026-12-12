@@ -77,8 +77,8 @@ export interface ThemeSettings {
   background?: HeroBackground;
   /** Behind the hero only, or fixed behind every portal page (default). */
   backgroundScope?: 'hero' | 'page';
-  /** Page layout: floating navbar + hero (classic) or a sticky left sidebar on large screens. */
-  layout?: 'classic' | 'sidebar';
+  /** Page layout: floating navbar + hero (classic), a sticky left sidebar on large screens, a bottom icon dock with a focused column (dock), a full-width top bar (topbar) or a full-screen menu (fullscreen). */
+  layout?: 'classic' | 'sidebar' | 'dock' | 'topbar' | 'fullscreen';
   particles?: {
     density?: 'low' | 'medium' | 'high';
     linkDistance?: number;

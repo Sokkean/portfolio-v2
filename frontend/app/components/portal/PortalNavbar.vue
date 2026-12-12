@@ -26,7 +26,7 @@ watch(y, (now) => {
   hidden.value = delta > 0 && now > 120 && !menuOpen.value;
   lastY = now;
 });
-const brand = computed(() => props.portal.settings.general?.siteName ?? props.portal.profile.fullName);
+const brand = computed(() => siteBrand(props.portal));
 const allowToggle = computed(() => props.portal.settings.theme?.allowToggle !== false);
 
 /** Highlights the page / the section in view on the home page (shared with the sidebar layout). */

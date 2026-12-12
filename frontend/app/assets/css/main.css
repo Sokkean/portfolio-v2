@@ -335,6 +335,18 @@ html.no-anim *::after {
   animation: shimmer 1.4s linear infinite;
 }
 
+/* Dock layout (theme.layout = dock): one focused centered column, room at the bottom for the dock. */
+html.layout-dock main section:not(#home) {
+  max-width: 60rem;
+}
+/* the dock sits where the hero's scroll hint would be */
+html.layout-dock .hero-scroll-hint {
+  display: none !important;
+}
+html.layout-dock footer {
+  padding-bottom: 6rem;
+}
+
 /* Page transitions */
 .page-enter-active,
 .page-leave-active {

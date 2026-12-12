@@ -73,3 +73,4 @@ GET   /api/admin/messages/unread-count
 
 - Pages: `contact.vue`, `admin/messages/index.vue`, `admin/messages/[id].vue`
 - Components: `PortalContactForm`, `sections/SectionContact`, `AdminUnreadBadge`
+- Home section follows the section style (navigation-layout.md, "Section styles"): Cards = glass info card beside the form, Editorial = big email link and hairline detail rows beside the form, Compact = centered email button and socials above the form.

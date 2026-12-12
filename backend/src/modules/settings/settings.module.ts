@@ -12,7 +12,7 @@ export const HERO_BACKGROUNDS = ['particles', 'stars', 'aurora', 'grid', 'dots',
 /** Where the background is shown: behind the hero only, or fixed behind every portal page. */
 export const BACKGROUND_SCOPES = ['hero', 'page'] as const;
 /** Portal page layouts (docs/features/portal/navigation-layout.md). */
-export const PORTAL_LAYOUTS = ['classic', 'sidebar'] as const;
+export const PORTAL_LAYOUTS = ['classic', 'sidebar', 'dock', 'topbar', 'fullscreen'] as const;
 
 /** Every settings key the admin can edit, with its shape (docs/features/settings.md, theme.md). */
 const SCHEMAS = {
