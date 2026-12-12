@@ -55,10 +55,11 @@ The web portal uses a modern **glassmorphism** style: frosted, semi-transparent 
 - On low-power devices (`prefers-reduced-transparency`, or `navigator.hardwareConcurrency <= 4` on mobile) blur is reduced to 6px and blobs stop moving.
 - Maximum blur 32px; large blurred areas are limited (navbar, cards, modals) to keep scrolling smooth.
 - **No live blur over the animated canvas.** A `backdrop-filter` above the moving particle network must re-blur every frame and causes stutter. So:
-  - While the navbar is over the hero, it uses **no backdrop blur**: a more opaque glass color (`--glass-bg-strong`, ~70% dark navy) + border + shadow, which looks the same over the dark hero.
+  - While the navbar is over the hero, it uses **no backdrop blur**: a more opaque glass color (`--glass-bg-strong`, ~72% of the theme's background color, mixed from `--color-bg` so every preset tints it) + border + shadow, which looks the same over the dark hero.
   - Real `backdrop-filter` blur is switched on only when the navbar is over static sections (after the hero), via the same scroll observer that changes the navbar style.
   - Hero content (photo frame, buttons) uses glass color and gradient borders **without** `backdrop-filter`.
   - Glass cards are only placed over static backgrounds (blobs move slowly with CSS transforms on their own layer, which is cheap).
+  - With the whole-page background (`theme.backgroundScope: page`), every glass panel uses the opaque glass color without `backdrop-filter` (`html.bg-page` in `main.css`).
 - Test on a mid-range Android phone before launch: scrolling over the hero must stay at ~60 fps.
 - The admin panel does **not** use glass (keeps tables readable); it is a portal-only style.
 - All glass surfaces use the shared `glass` utilities / `UiGlass` component, never one-off CSS.

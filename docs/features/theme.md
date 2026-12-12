@@ -44,6 +44,7 @@ Ready-made looks for the web portal. Each preset sets **all** tokens (colors, bu
 | **Forest** | Dark green `#052e16` + emerald `#34d399` | Gradient | Plus Jakarta Sans | Dark |
 | **Sunset** | Charcoal `#1c1917` + orange `#fb923c` | Gradient (warm glow) | Poppins | Dark |
 | **Purple Neon** | Near-black `#0c0a1d` + violet `#a78bfa` | Particles + glow | Space Grotesk | Dark |
+| **Black & Gold** | Black `#0a0a0a` + gold `#d4af37` (light: ivory + deep gold `#8a6a12`) | Particle network | Inter | Dark |
 | **Minimal** | White `#ffffff` + black `#111827` | None | Inter | Light |
 | **Paper** | Cream `#faf7f2` + brown `#92400e` | None | Lora (headings) + Inter | Light |
 
@@ -66,7 +67,9 @@ Admin picks the background behind the **hero and the intro screen** in Settings 
 | `gradient` | Still accent glows (calmest) | `glow` gradients, no animation |
 | `none` | Plain background color | — |
 
-Component: `PortalHeroBackground` (used by `SectionHero` and `PortalIntro`). Performance rules still apply: no `filter: blur()`, no masks on animated layers (edges fade with a gradient overlay), canvas at 1× with the 30 fps idle cap.
+**Show on** (`theme.backgroundScope`, built): `page` (default) draws the background once, fixed behind every portal page (in `layouts/default.vue`), and the hero has none of its own; `hero` keeps it behind the hero only. With `page`, glass panels drop `backdrop-filter` and use the opaque glass color (`html.bg-page`), because live blur over a moving layer re-renders every frame (glass-design.md, Performance).
+
+Component: `PortalHeroBackground` (used by the default layout, `SectionHero` and `PortalIntro`). Performance rules still apply: no `filter: blur()`, no masks on animated layers (edges fade with a gradient overlay), canvas at 1× with the 30 fps idle cap.
 
 ### Button & Icon Tokens (editable by admin, Phase 3)
 

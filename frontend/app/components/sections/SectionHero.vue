@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import type { Portal, PortalButton, PortalSection } from '~/types/api';
+import type { Portal, PortalSection } from '~/types/api';
+import type { HeroContent } from '~/utils/hero';
 
 /** Hero (bento style): name, title, photo come from Profile; texts from Portal Content. */
 const props = defineProps<{
-  section: PortalSection<{ greeting?: string; description?: string; typingWords?: string[]; primaryButton?: PortalButton; secondaryButton?: PortalButton }>;
+  section: PortalSection<HeroContent>;
   portal: Portal;
 }>();
 
@@ -11,12 +12,7 @@ const profile = computed(() => props.portal.profile);
 const words = computed(() => (props.section.content.typingWords?.length ? props.section.content.typingWords : [profile.value.title]));
 const animations = computed(() => props.portal.settings.animations?.enabled !== false && props.portal.activeFeatures.includes('portal_animations'));
 const typing = computed(() => animations.value && props.portal.settings.animations?.typingEffect !== false);
-const buttons = computed(() =>
-  [
-    props.section.content.primaryButton && { ...props.section.content.primaryButton, variant: 'primary' as const },
-    props.section.content.secondaryButton && { ...props.section.content.secondaryButton, variant: 'secondary' as const },
-  ].filter(Boolean) as (PortalButton & { variant: 'primary' | 'secondary' })[],
-);
+const buttons = computed(() => heroButtons(props.section.content));
 /**
  * Entrance: while the intro screen covers the hero, its entrance animations are held on their
  * first frame (paused); the intro bumps this counter on click, which releases them. No re-mount,
@@ -45,7 +41,8 @@ const nameLines = computed(() => {
 
 <template>
   <section id="home" ref="hero" class="relative flex min-h-[100svh] items-center overflow-hidden pt-28 pb-16" :class="introCovering && 'hero-hold'">
-    <PortalHeroBackground :theme="portal.settings.theme" :animate="animations" :paused="introCovering" fade-bottom />
+    <!-- With "Whole page" the layout draws the background behind everything, so the hero has none of its own. -->
+    <PortalHeroBackground v-if="portal.settings.theme?.backgroundScope === 'hero'" :theme="portal.settings.theme" :animate="animations" :paused="introCovering" fade-bottom />
 
     <!-- Light wave from the center (replays with the entrance) -->
     <div class="hero-wave pointer-events-none absolute top-1/2 left-1/2 size-40 rounded-full" aria-hidden="true" />

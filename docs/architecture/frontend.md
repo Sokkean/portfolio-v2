@@ -12,7 +12,7 @@ frontend/
 │   │       └── main.css             # @import "tailwindcss"; dark variant + theme tokens (see features/theme.md)
 │   ├── components/                  # auto-imported; folder = name prefix
 │   │   ├── ui/                      # UiButton, UiInput, UiModal, UiTable, UiBadge, UiPagination, UiThemeToggle
-│   │   ├── portal/                  # PortalNavbar, PortalParticlesBackground, PortalProjectCard, PortalSkillList,
+│   │   ├── portal/                  # PortalNavbar, PortalParticlesBackground, PortalProjectCard, PortalListRow, PortalSectionHeading,
 │   │   │                            # PortalTimeline, PortalContactForm, PortalPostCard, PortalSocialLinks, ...
 │   │   ├── sections/                # SectionRenderer + one component per portal section key
 │   │   │                            # (SectionHero, SectionAbout, SectionSkills, SectionProjects, ...)

@@ -75,8 +75,11 @@ export interface ThemeSettings {
   primaryColor?: string;
   /** Hero / intro background style (docs/features/theme.md). */
   background?: HeroBackground;
+  /** Behind the hero only, or fixed behind every portal page (default). */
+  backgroundScope?: 'hero' | 'page';
+  /** Page layout: floating navbar + hero (classic) or a sticky left sidebar on large screens. */
+  layout?: 'classic' | 'sidebar';
   particles?: {
-    scope?: 'hero' | 'page';
     density?: 'low' | 'medium' | 'high';
     linkDistance?: number;
     speed?: number;

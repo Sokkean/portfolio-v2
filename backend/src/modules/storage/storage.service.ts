@@ -87,7 +87,7 @@ class GitHubDriver implements StorageDriver {
     return ((await res.json()) as { sha: string }).sha;
   }
 
-  private request(path: string, init: RequestInit = {}): Promise<Response> {
+  private request(path: string, init: Omit<RequestInit, 'headers'> & { headers?: Record<string, string> } = {}): Promise<Response> {
     return fetch(`${this.base}/${path}`, {
       ...init,
       headers: {

@@ -64,10 +64,8 @@ backend/
 │       ├── features/                # features/feature-toggles.md (FeatureGuard, @RequireFeature)
 │       ├── portal/                  # features/portal-content.md
 │       └── dashboard/               # features/dashboard-analytics.md (DB totals + Umami API)
-├── cloudflare/                      # gateway Worker + wrangler.toml (container, routes, cron)
 ├── Dockerfile                       # dev + runtime targets (runtime image is deployed to Render)
 ├── uploads/                         # local file storage in dev only (gitignored)
-├── test/                            # e2e tests
 ├── .env.example
 ├── nest-cli.json
 ├── tsconfig.json

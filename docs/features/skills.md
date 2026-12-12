@@ -50,4 +50,5 @@ CRUD  /api/admin/skills                        PATCH /api/admin/skills/reorder
 ## Frontend
 
 - Pages: `admin/skills.vue`
-- Components: `PortalSkillList`, `sections/SectionSkills`
+- Components: `sections/SectionSkills`, `PortalListRow`
+- Portal layout: editorial rows, one per category: the category name and tool count in the left column, the skills as icon + name on the right, separated by hairlines (the accent line draws across a row on hover). The proficiency level is shown as a tooltip.

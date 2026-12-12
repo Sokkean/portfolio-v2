@@ -52,6 +52,9 @@ The features in [../features/](../features/) repeat the same operations. These a
 | `glass` / `glass-strong` / `glass-border` Tailwind utilities + `UiGlass` | `assets/css/main.css`, `components/ui/` | Navbar, cards, buttons, inputs, modals, menus (all glass surfaces) |
 | `ParticleNetwork` engine (`utils/particle-network.ts`) + `PortalParticleNetwork` | `utils/`, `components/portal/` | Hero background, whole-page background option, "Connect" click effect, theme preview |
 | `PortalClickEffect` (one global layer) + `useRipple()` | `components/portal/`, `composables/` | Click effect anywhere + press ripple on buttons and cards |
+| `PortalSectionHeading` | `components/portal/` | Every home-page section heading (accent line + mono label, title, subtitle) |
+| `PortalListRow` (editorial row: meta column + content, hover hairline) | `components/portal/` | Skills, Experience, Education and Services sections |
+| `PortalFilterChips` (All + one pill per option) | `components/portal/` | `PortalFilterBar` (Projects, Blog) |
 | `usePointerParallax(el)` + `.parallax` (`--depth`) / `.tilt` classes | `composables/usePointerParallax.ts`, `assets/css/main.css` | Mouse depth and 3D tilt (hero) |
 | `card-hover` utility | `assets/css/main.css` | Hover lift + accent border on every portal card |
 | `v-magnetic` directive | `plugins/magnetic.client.ts` (+ `.server.ts` no-op) | Call-to-action buttons pulled toward the cursor |

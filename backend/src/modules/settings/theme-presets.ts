@@ -66,6 +66,14 @@ export const THEME_PRESETS: ThemePreset[] = [
     light: { ...lightBase, bg: '#faf5ff', border: '#ede9fe', primary: '#6d28d9', primaryHover: '#5b21b6' },
   },
   {
+    key: 'black-gold',
+    name: 'Black & Gold',
+    description: 'Pure black with a warm metallic gold accent.',
+    defaultMode: 'dark',
+    dark: { bg: '#0a0a0a', surface: '#14120e', border: '#2b261b', text: '#faf6ea', muted: '#a9a08a', primary: '#d4af37', primaryHover: '#e6c25a', onPrimary: '#0a0a0a' },
+    light: { bg: '#fdfbf5', surface: '#ffffff', border: '#ebe2c8', text: '#1a1712', muted: '#5c5444', primary: '#8a6a12', primaryHover: '#6f550e', onPrimary: '#ffffff' },
+  },
+  {
     key: 'minimal',
     name: 'Minimal',
     description: 'Black and white, no color.',

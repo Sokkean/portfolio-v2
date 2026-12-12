@@ -158,7 +158,7 @@ Admin opens Animations tab
   → Click effect: Ripple | Particle burst | Sparkle | Glow pulse | Connect | None
       + color (primary / accent / custom) + size (S / M / L)
   → Hero particle network:
-      • Show on: Hero only (default) | Whole page
+      • Show on: Whole page (default, built: `theme.backgroundScope`) | Hero only
       • Density: Low | Medium | High   (≈ 40 / 80 / 120 dots on desktop)
       • Link distance: 100–200px (default 140)
       • Speed: 0.1–1 (default 0.3)

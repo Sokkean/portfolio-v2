@@ -9,6 +9,10 @@ import { THEME_PRESETS } from './theme-presets.js';
 const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Use a hex color like #4f7cff');
 
 export const HERO_BACKGROUNDS = ['particles', 'stars', 'aurora', 'grid', 'dots', 'gradient', 'none'] as const;
+/** Where the background is shown: behind the hero only, or fixed behind every portal page. */
+export const BACKGROUND_SCOPES = ['hero', 'page'] as const;
+/** Portal page layouts (docs/features/portal/navigation-layout.md). */
+export const PORTAL_LAYOUTS = ['classic', 'sidebar'] as const;
 
 /** Every settings key the admin can edit, with its shape (docs/features/settings.md, theme.md). */
 const SCHEMAS = {
@@ -25,6 +29,8 @@ const SCHEMAS = {
     allowToggle: z.boolean(),
     /** Hero / intro background style (docs/features/theme.md, Background styles). */
     background: z.enum(HERO_BACKGROUNDS).default('particles'),
+    backgroundScope: z.enum(BACKGROUND_SCOPES).default('page'),
+    layout: z.enum(PORTAL_LAYOUTS).default('classic'),
     particles: z.object({
       density: z.enum(['low', 'medium', 'high']),
       linkDistance: z.number().int().min(80).max(220),

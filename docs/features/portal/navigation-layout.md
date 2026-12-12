@@ -12,8 +12,9 @@ The shared frame around every public page: floating rounded navbar (as in the re
 
 | Element | Behavior |
 |---|---|
-| **Navbar** | Floating, rounded, semi-transparent with blur; brand on the left, menu in the center, theme toggle on the right. Becomes more solid after scrolling 50px |
+| **Navbar** | Floating, rounded, semi-transparent with blur; brand on the left, menu in the center, theme toggle on the right. Becomes more solid after scrolling 50px. **Hides when scrolling down** (after 120px) and slides back on any scroll up; always shown near the top, while the mobile menu is open, and on keyboard focus |
 | **Active link** | Current page or, on the home page, the section in view is highlighted (IntersectionObserver) |
+| **Layout** (Settings → Theme → Layout, `theme.layout`) | `classic` (default): floating navbar + hero + stacked sections. `sidebar`: on large screens (≥1024px) a sticky left column (`PortalSidebar`: photo, name, title, bio, open-for-work, menu with the section in view highlighted, hero buttons, socials, theme toggle) replaces the navbar and the hero, and the content scrolls on the right; phones and tablets always use classic. Active link logic is shared (`useActiveNav`) |
 | **Smooth scroll** | Menu links to home sections (`/#projects`) scroll smoothly, offset by navbar height |
 | **Mobile menu** | Below 768px the menu collapses into a hamburger → full-screen overlay; closes on link click or Esc |
 | **Footer** | Glass card: "Open for work" pill (Profile), name + title, footer text, email button and Download CV (when a CV is uploaded); quick links (navbar items, 2 columns on mobile); social icons + location; copyright bar; a large faded name underneath. Texts from [Portal Content](../portal-content.md) and [Profile](../profile.md) |
